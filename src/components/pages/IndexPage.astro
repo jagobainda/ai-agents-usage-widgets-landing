@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import { optionId, popupId } from "../../lib/widgets";
 import UsagePopup from "../cards/UsagePopup.astro";
 import Brief from "../sections/Brief.astro";
 import Scene from "../sections/Scene.astro";
@@ -20,13 +21,12 @@ interface Props {
 const { heading, script, lead, actions, note, demo, widgets } = Astro.props;
 
 const options = widgets.map(({ id, data }) => ({
-    id: `widget-${id}`,
-    popupId: `usage-${id}`,
+    id: optionId(id),
+    popupId: popupId(id),
     name: data.name,
     accent: data.accent,
     percent: data.windows[0].percent,
 }));
-const openPopup = options.map(({ id, popupId }) => `main:has(#${id}:checked) #${popupId}`).join();
 ---
 
 <main class="relative isolate grid min-h-svh">
@@ -53,8 +53,6 @@ const openPopup = options.map(({ id, popupId }) => `main:has(#${id}:checked) #${
         </Taskbar>
     </div>
 </main>
-
-<style is:inline set:html={`${openPopup}{opacity:1;visibility:visible}`}></style>
 
 <style>
     main {

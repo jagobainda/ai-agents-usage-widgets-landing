@@ -2,6 +2,7 @@
 import IndexPage from "../components/pages/IndexPage.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { softwareJsonLd } from "../lib/seo";
+import { openPopupRule } from "../lib/widgets";
 import { getCollection, getEntry } from "astro:content";
 
 const page = await getEntry("pages", "index");
@@ -28,6 +29,7 @@ const jsonLd = softwareJsonLd({
     noindex={noindex}
     jsonLd={jsonLd}
 >
+    <style is:inline slot="head" set:html={openPopupRule(widgets.map(({ id }) => id))}></style>
     <IndexPage
         heading={heading}
         script={script}
