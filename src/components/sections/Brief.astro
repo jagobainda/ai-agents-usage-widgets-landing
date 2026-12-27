@@ -1,0 +1,23 @@
+---
+import Button from "../ui/Button.astro";
+
+interface Props {
+    lead: string;
+    actions: { label: string; href: string }[];
+    note: string;
+}
+
+const { lead, actions, note } = Astro.props;
+---
+
+<div class="grid gap-2 rounded-sm border border-neon-violet/45 bg-panel/90 px-3 py-2.5 text-base leading-tight sm:px-5 sm:py-4 sm:text-lg sm:leading-tight lg:py-3.5">
+    <p>{lead}</p>
+    <div class="flex flex-wrap gap-2.5">
+        {actions.map(({ label, href }, i) => (
+            <Button href={href} variant={i === 0 ? "hot" : "line"}>
+                {label}
+            </Button>
+        ))}
+    </div>
+    <p class="text-sm leading-tight text-muted sm:text-base sm:leading-tight">{note}</p>
+</div>

@@ -1,0 +1,228 @@
+---
+import { floorLines, mountainRange, palmTree, starField } from "../../lib/scenery";
+
+const RADIALS = 44;
+const VANISHING_WIDTH = 0.03;
+
+const stars = [
+    { size: 1.2, opacity: 0.55, path: starField(110, 1600, 620, 7) },
+    { size: 2, opacity: 0.8, path: starField(45, 1600, 560, 23) },
+    { size: 3, opacity: 1, path: starField(12, 1600, 480, 91) },
+];
+const radials = Array.from({ length: RADIALS + 1 }, (_, i) => {
+    const x = (i / RADIALS) * 100;
+    return `M${50 + (x - 50) * VANISHING_WIDTH} 0L${x} 100`;
+}).join("");
+const palm = palmTree();
+---
+
+<div class="scene fixed inset-0 -z-10 overflow-hidden forced-colors:hidden" aria-hidden="true">
+    <svg
+        class="absolute inset-x-0 top-0 h-(--horizon) w-full"
+        viewBox="0 0 1600 620"
+        preserveAspectRatio="xMidYMin slice"
+    >
+        {stars.map(({ size, opacity, path }) => (
+            <path d={path} stroke="#fff" stroke-width={size} stroke-linecap="round" opacity={opacity} />
+        ))}
+    </svg>
+    <div class="bloom absolute"></div>
+    <div class="sun absolute"></div>
+    {["left", "right"].map((side, i) => (
+        <svg class:list={["range absolute", side]} viewBox="0 0 300 100" preserveAspectRatio="none">
+            {mountainRange(i === 0 ? 5 : 41).map(strip => (
+                <path d={strip} />
+            ))}
+        </svg>
+    ))}
+    <div class="floor absolute inset-x-0 bottom-0">
+        <svg class="radials absolute top-0 h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d={radials} />
+        </svg>
+        {floorLines(16, 0.5).map(({ top, travel, cruise, brake }) => (
+            <i
+                class="absolute inset-x-0"
+                style={{ top: `${top * 100}%`, "--travel": travel, "--cruise": cruise, "--brake": brake }}
+            />
+        ))}
+        <div class="haze absolute inset-x-0 top-0"></div>
+    </div>
+    <div class="skyline absolute inset-x-0"></div>
+    {["violet", "magenta"].map(colour => (
+        <svg class:list={["palm absolute", colour]} viewBox="-165 -135 340 470">
+            {palm.leaves.map(leaf => (
+                <path d={leaf} />
+            ))}
+            <path d={palm.trunk} fill="none" />
+        </svg>
+    ))}
+    <div class="screen absolute inset-0"></div>
+</div>
+
+<style>
+    .scene {
+        --horizon: 63svh;
+        --centre: var(--scene-centre, 50%);
+        --radius: var(--sun-radius, min(15.5svh, 38vw));
+        background: linear-gradient(
+            var(--color-night),
+            var(--color-violet) 28svh,
+            var(--color-plum) 50svh,
+            var(--color-horizon) var(--horizon)
+        );
+    }
+
+    .bloom,
+    .sun {
+        left: var(--centre);
+        aspect-ratio: 1;
+        translate: -50% 0;
+    }
+
+    .bloom {
+        top: calc(var(--horizon) - var(--radius) * 2.25);
+        width: calc(var(--radius) * 3.2);
+        background: radial-gradient(closest-side, var(--color-pink), transparent);
+        opacity: 0.55;
+    }
+
+    .sun {
+        top: calc(var(--horizon) - var(--radius) * 1.66);
+        width: calc(var(--radius) * 2);
+        border-radius: 50%;
+        background: linear-gradient(
+            var(--color-sun-top),
+            var(--color-sun-mid) 45%,
+            var(--color-pink) 75%,
+            var(--color-sun-base)
+        );
+        mask: linear-gradient(
+            #000 47%,
+            transparent 47% 48.5%,
+            #000 48.5% 54.5%,
+            transparent 54.5% 57%,
+            #000 57% 62.5%,
+            transparent 62.5% 66%,
+            #000 66% 70.5%,
+            transparent 70.5% 75%,
+            #000 75% 78.5%,
+            transparent 78.5% 84%,
+            #000 84%
+        );
+    }
+
+    .range {
+        top: calc(var(--horizon) - var(--range-height, 15svh));
+        height: var(--range-height, 15svh);
+        fill: #1a0540;
+        stroke: var(--color-magenta);
+        stroke-width: 0.7;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 0 3px var(--color-magenta));
+    }
+
+    .range path {
+        vector-effect: non-scaling-stroke;
+    }
+
+    .range.left {
+        left: 0;
+        width: calc(var(--centre) - var(--radius) * 0.35);
+    }
+
+    .range.right {
+        left: calc(var(--centre) + var(--radius) * 0.35);
+        width: calc(100% - var(--centre) - var(--radius) * 0.35);
+        scale: -1 1;
+    }
+
+    .floor {
+        top: var(--horizon);
+        overflow: hidden;
+        container-type: size;
+        background: linear-gradient(var(--color-floor), var(--color-abyss));
+    }
+
+    .floor i {
+        height: 2px;
+        margin-top: -1px;
+        background: var(--color-cyan);
+        box-shadow: 0 0 7px var(--color-cyan);
+    }
+
+    .radials {
+        left: var(--centre);
+        width: max(320vw, 3200px);
+        translate: -50% 0;
+        stroke: var(--color-cyan);
+        stroke-width: 1.6;
+        filter: drop-shadow(0 0 3px var(--color-cyan));
+    }
+
+    .radials path {
+        vector-effect: non-scaling-stroke;
+    }
+
+    .haze {
+        height: 26%;
+        background: linear-gradient(var(--color-floor), transparent);
+    }
+
+    .skyline {
+        top: calc(var(--horizon) - 40px);
+        height: 42px;
+        border-bottom: 2px solid var(--color-horizon-line);
+        background: linear-gradient(transparent, rgb(255 61 242 / 0.5));
+        filter: drop-shadow(0 0 8px var(--color-magenta));
+    }
+
+    .palm {
+        --height: 27svh;
+        top: calc(67svh - var(--height));
+        height: var(--height);
+        overflow: visible;
+        fill: rgb(20 4 46 / 0.75);
+        stroke-width: 3.4;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+    }
+
+    .palm.violet {
+        left: calc(var(--height) * -0.14);
+        stroke: var(--color-neon-violet);
+        filter: drop-shadow(0 0 3px var(--color-neon-violet)) drop-shadow(0 0 10px var(--color-neon-violet));
+    }
+
+    .palm.magenta {
+        right: calc(var(--height) * -0.14);
+        stroke: var(--color-magenta);
+        scale: -1 1;
+        filter: drop-shadow(0 0 3px var(--color-magenta)) drop-shadow(0 0 10px var(--color-magenta));
+    }
+
+    .screen {
+        background:
+            repeating-linear-gradient(rgb(0 0 0 / 0.2) 0 1px, transparent 1px 4px),
+            radial-gradient(ellipse 80% 75%, transparent 60%, rgb(5 0 15 / 0.6));
+    }
+
+    @media (min-width: 64rem) {
+        .scene {
+            --radius: var(--sun-radius, min(23svh, 17vw));
+            --range-height: 20svh;
+        }
+
+        .range {
+            stroke-width: 1.1;
+        }
+
+        .palm {
+            --height: 54svh;
+            top: calc(80svh - var(--height));
+        }
+
+        .palm.magenta {
+            right: var(--right-palm, calc(var(--height) * -0.14));
+        }
+    }
+</style>

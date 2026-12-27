@@ -1,0 +1,56 @@
+---
+interface Props {
+    heading: string[];
+    script: string;
+}
+
+const { heading, script } = Astro.props;
+---
+
+<div class="@container grid">
+    <h1 class="relative justify-self-center font-display font-black tracking-[.03em] uppercase">
+        {heading.map(line => (
+            <>
+                <span class="chrome block whitespace-nowrap">{line}</span>{" "}
+            </>
+        ))}
+        <span class="script absolute font-script font-normal tracking-normal normal-case">{script}</span>
+    </h1>
+</div>
+
+<style>
+    h1 {
+        font-size: var(--title-size, min(9.1cqi, 3.9rem));
+        line-height: 1.02;
+        padding-bottom: var(--script-room, 1em);
+    }
+
+    .chrome {
+        background: linear-gradient(#e9f7ff, #7fd6ff 40%, #3a2f96 50%, #ff6ad5 57%, var(--color-blush) 80%, #fff);
+        background-clip: text;
+        color: transparent;
+        -webkit-text-stroke: 0.01em rgb(255 255 255 / 0.7);
+        filter: drop-shadow(0 0.05em 0 #2a0a55) drop-shadow(0 0 0.2em rgb(255 61 242 / 0.6));
+    }
+
+    .script {
+        right: -0.1em;
+        bottom: var(--script-bottom, 0.42em);
+        font-size: var(--script-size, 0.92em);
+        line-height: 1;
+        color: var(--color-pink);
+        rotate: -7deg;
+        -webkit-text-stroke: 0.012em var(--color-blush);
+        text-shadow:
+            0 0 0.16em rgb(255 61 139 / 0.9),
+            0 0 0.4em rgb(255 61 242 / 0.6);
+    }
+
+    @media (forced-colors: active) {
+        .chrome {
+            background: none;
+            color: CanvasText;
+            filter: none;
+        }
+    }
+</style>

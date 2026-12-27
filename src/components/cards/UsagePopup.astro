@@ -1,0 +1,64 @@
+---
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import { statusColor } from "../../lib/usage";
+import PopupFrame from "../ui/PopupFrame.astro";
+
+interface Props {
+    id: string;
+    widget: CollectionEntry<"widgets">["data"];
+    exampleLabel: string;
+}
+
+const { id, widget, exampleLabel } = Astro.props;
+const { popupTitle, accent, labelColor = accent, logo, needs, windows, details, updated } = widget;
+---
+
+<div id={id} class="usage invisible col-start-1 row-start-1 self-end opacity-0" data-usage>
+    <p class="flex flex-wrap justify-between gap-x-2 bg-night px-2 font-hud text-xs leading-5 font-normal tracking-[.06em] text-ice uppercase lg:text-[.8125rem] lg:leading-7">
+        {exampleLabel}
+        <span class="font-sans text-[.8125rem] font-medium tracking-normal text-ink normal-case lg:text-[.9375rem]">
+            {needs}
+        </span>
+    </p>
+    <PopupFrame title={popupTitle} accent={accent}>
+        <Image slot="logo" class="size-4.5 lg:size-5" src={logo} alt="" loading="eager" />
+        <div class="px-2 py-1.5 text-xs leading-tight text-window-muted lg:p-4 lg:pt-2 lg:text-[.8333rem]">
+            {windows.map(({ label, percent, resets }) => (
+                <div class="card mb-1 bg-window-card px-2.5 pt-1 pb-[.3125rem] lg:mb-2.5 lg:px-3.5 lg:py-[.9375rem]">
+                    <p class="flex min-h-5.5 items-center justify-between gap-2 font-bold lg:min-h-[1.55rem]">
+                        <span class="text-sm leading-tight lg:text-[.9167rem]" style={{ color: labelColor }}>
+                            {label}
+                        </span>
+                        <span class="text-[1.1875rem] leading-[1.2]" style={{ color: statusColor(percent) }}>
+                            {percent}%
+                        </span>
+                    </p>
+                    <div class="track mt-0.5 mb-[.1875rem] h-1.5 rounded-full bg-window-track lg:mt-3 lg:mb-2.5 lg:h-2.5">
+                        <div
+                            class="h-full rounded-full"
+                            style={{ width: `${percent}%`, background: statusColor(percent) }}
+                        />
+                    </div>
+                    <p class="lg:leading-[1.1rem]">{resets}</p>
+                </div>
+            ))}
+            {details.map(detail => (
+                <p class="px-0.5">{detail}</p>
+            ))}
+            <p class="px-0.5 text-xs leading-4">{updated}</p>
+        </div>
+    </PopupFrame>
+</div>
+
+<style>
+    .usage {
+        transition:
+            opacity 120ms,
+            visibility 120ms;
+    }
+
+    .track {
+        forced-color-adjust: none;
+    }
+</style>

@@ -1,0 +1,67 @@
+---
+interface Props {
+    legend: string;
+    usedSuffix: string;
+    options: { id: string; popupId: string; name: string; accent: string; percent: number }[];
+}
+
+const { legend, usedSuffix, options } = Astro.props;
+---
+
+<div class="@container mx-auto max-w-xl lg:mx-0 lg:w-[27.5rem]">
+    <fieldset class="tray grid min-w-0 grid-cols-3 @min-[19rem]:grid-cols-5">
+        <legend class="sr-only">{legend}</legend>
+        {options.map(({ id, popupId, name, accent, percent }, i) => (
+            <label class="option relative grid min-h-12 content-center py-1 text-center outline-ice lg:min-h-15">
+                <input
+                    class="absolute inset-0 size-full opacity-0"
+                    id={id}
+                    type="radio"
+                    name="widget"
+                    aria-describedby={popupId}
+                    checked={i === 0}
+                />
+                <span class="order-2 text-[.78rem] leading-[1.1] font-semibold lg:text-sm lg:leading-[1.1]">
+                    {name}
+                </span>
+                <span class="sr-only">, </span>
+                <strong class="order-1 font-windows text-xl leading-[1.1]" style={{ color: accent }}>
+                    {percent}
+                    <span class="sr-only">{usedSuffix}</span>
+                </strong>
+            </label>
+        ))}
+    </fieldset>
+</div>
+
+<style>
+    .option:hover {
+        background: rgb(255 255 255 / 0.06);
+    }
+
+    .option:has(:checked) {
+        background: rgb(255 255 255 / 0.1);
+    }
+
+    .option:has(:focus-visible) {
+        outline-width: 2px;
+        outline-style: solid;
+        outline-offset: -2px;
+    }
+
+    .option:has(:checked)::after {
+        position: absolute;
+        inset: auto 22% 0;
+        height: 3px;
+        background: var(--color-ice);
+        box-shadow: 0 0 8px var(--color-cyan);
+        content: "";
+    }
+
+    @media (forced-colors: active) {
+        .option:has(:checked)::after {
+            background: Highlight;
+            forced-color-adjust: none;
+        }
+    }
+</style>

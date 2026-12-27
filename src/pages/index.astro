@@ -2,12 +2,14 @@
 import IndexPage from "../components/pages/IndexPage.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { softwareJsonLd } from "../lib/seo";
-import { getEntry } from "astro:content";
+import { getCollection, getEntry } from "astro:content";
 
 const page = await getEntry("pages", "index");
 if (!page) throw new Error("Missing pages/index entry — create src/content/pages/index.json");
-const { title, description, heading, actions, credits, ogImageAlt, noindex } = page.data;
-if (!credits) throw new Error("pages/index needs credits");
+const { title, description, heading, script, lead, actions, note, demo, credits, ogImageAlt, noindex } = page.data;
+if (!note || !demo || !credits) throw new Error("pages/index needs note, demo and credits");
+
+const widgets = (await getCollection("widgets")).sort((a, b) => a.data.order - b.data.order);
 const [download, repository] = actions;
 const jsonLd = softwareJsonLd({
     name: heading.join(" "),
@@ -18,6 +20,21 @@ const jsonLd = softwareJsonLd({
 });
 ---
 
-<BaseLayout title={title} description={description} ogImageAlt={ogImageAlt} noindex={noindex} jsonLd={jsonLd}>
-    <IndexPage heading={heading.join(" ")} />
+<BaseLayout
+    title={title}
+    description={description}
+    ogImage="/imgs/og-image.png"
+    ogImageAlt={ogImageAlt}
+    noindex={noindex}
+    jsonLd={jsonLd}
+>
+    <IndexPage
+        heading={heading}
+        script={script}
+        lead={lead}
+        actions={actions}
+        note={note}
+        demo={demo}
+        widgets={widgets}
+    />
 </BaseLayout>

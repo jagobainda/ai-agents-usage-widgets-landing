@@ -1,13 +1,55 @@
 ---
+import Scene from "../sections/Scene.astro";
+import Taskbar from "../sections/Taskbar.astro";
+import Button from "../ui/Button.astro";
+import PopupFrame from "../ui/PopupFrame.astro";
+import Title from "../ui/Title.astro";
+
 interface Props {
-    heading: string;
+    heading: string[];
+    script: string;
     description: string;
+    popupTitle: string;
+    lead: string;
+    actions: { label: string; href: string }[];
 }
 
-const { heading, description } = Astro.props;
+const { heading, script, description, popupTitle, lead, actions } = Astro.props;
 ---
 
-<main>
-    <h1>{heading}</h1>
-    <p>{description}</p>
+<main class="relative isolate grid min-h-svh grid-rows-[1fr_auto_auto] gap-y-2 pt-3 sm:pt-6 lg:gap-y-4 lg:pt-[clamp(1rem,3.5svh,3rem)]">
+    <Scene />
+    <div class="px-4 sm:px-8">
+        <Title heading={heading} script={script} />
+    </div>
+    <div class="w-full max-w-lg justify-self-center px-4 sm:px-8">
+        <PopupFrame title={popupTitle} accent="var(--color-window-neutral)">
+            <div class="grid gap-3 p-4">
+                <p class="font-bold">{lead}</p>
+                <p class="text-[.9375rem] text-window-muted">{description}</p>
+                {actions.map(({ label, href }) => (
+                    <Button href={href} variant="hot">
+                        {label}
+                    </Button>
+                ))}
+            </div>
+        </PopupFrame>
+    </div>
+    <Taskbar>
+        <span
+            class="block px-4 py-1 text-center font-windows text-2xl leading-tight font-bold text-window-muted"
+            aria-hidden="true"
+        >
+            !
+        </span>
+    </Taskbar>
 </main>
+
+<style>
+    main {
+        --title-size: min(28cqi, 28svh, 14rem);
+        --script-size: 0.42em;
+        --script-room: 0.32em;
+        --script-bottom: 0.1em;
+    }
+</style>

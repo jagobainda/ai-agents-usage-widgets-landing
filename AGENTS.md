@@ -36,3 +36,6 @@ Each `overrides` entry and each version held back needs an ADR.
 - [0001 · TypeScript held at 6](.agents/decisions/0001-typescript-held-at-6.md)
 - [0002 · domutils override](.agents/decisions/0002-domutils-override.md)
 - [0003 · css-what override](.agents/decisions/0003-css-what-override.md)
+- [0004 · Single night theme](.agents/decisions/0004-single-night-theme.md)
+- [0005 · Synthwave scene](.agents/decisions/0005-synthwave-scene.md)
+- [0006 · Recreated popup](.agents/decisions/0006-recreated-popup.md)

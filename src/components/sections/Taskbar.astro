@@ -1,0 +1,14 @@
+---
+import Credits from "../ui/Credits.astro";
+
+interface Props {
+    legal?: boolean;
+}
+
+const { legal } = Astro.props;
+---
+
+<div class="border-t border-cyan/50 bg-taskbar lg:flex lg:flex-row-reverse lg:items-center lg:justify-between lg:px-8">
+    <slot />
+    <Credits legal={legal} />
+</div>

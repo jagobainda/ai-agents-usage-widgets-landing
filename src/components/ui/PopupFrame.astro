@@ -1,0 +1,25 @@
+---
+interface Props {
+    title: string;
+    accent: string;
+}
+
+const { title, accent } = Astro.props;
+---
+
+<div
+    class="frame border border-(--accent) bg-window font-windows font-normal text-window-text"
+    style={{ "--accent": accent }}
+>
+    <p class="flex min-h-7 items-center gap-2.5 bg-window-bar px-2.5 text-[.8125rem] font-bold lg:min-h-9 lg:text-[.8333rem]">
+        <slot name="logo" />
+        {title}
+    </p>
+    <slot />
+</div>
+
+<style>
+    .frame {
+        box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+</style>
