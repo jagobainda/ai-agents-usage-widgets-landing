@@ -1,10 +1,10 @@
 # TODO
 
-Pending setup tasks for this fresh template. Delete each line once done.
+Pending tasks. Delete each line once done.
 
-## Configuration
+## Deployment
 
-- [ ] Fill in `README.md`.
+- [ ] Run the Node build on the server with `ecosystem.config.cjs` and point `ai-usage-widgets.jagoba.dev` to it.
 
 ## Client scripts (when you need them)
 

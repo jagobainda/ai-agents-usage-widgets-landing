@@ -16,7 +16,8 @@ editing a file. Simplify unclear code. Record non-obvious decisions in short Eng
   put page composition in `src/components/pages/`.
 - Store copy in Content Collections. Validate JSON under `src/content/` with `glob` and Zod from `astro/zod`
   in `src/content.config.ts`. Keep the site URL in `src/lib/seo.ts`.
-- Keep Tailwind and the theme tokens in `src/styles/global.css`.
+- Keep Tailwind, the theme tokens and the `desktop-lg` and `desktop-xl` variants in `src/styles/global.css`.
+- Draw the scene in `src/lib/scenery.ts` and move the tray with `src/lib/spring.ts` (see 0005 and 0007).
 - Import one client module per domain from `src/scripts/` in the relevant component's `<script>`. No `main.ts`.
 
 ## Commands
