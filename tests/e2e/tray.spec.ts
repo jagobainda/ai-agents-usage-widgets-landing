@@ -124,22 +124,25 @@ test("the keyboard reaches the tray and the arrows choose, with visible focus", 
 });
 
 test("the indicator travels to the chosen widget and the loop stops", async ({ page }) => {
-    await page.addInitScript(() => {
+    await openPaused(page);
+    await page.evaluate(() => {
         const request = window.requestAnimationFrame.bind(window);
+        document.documentElement.dataset.frames = "0";
         window.requestAnimationFrame = callback => {
-            document.documentElement.dataset.frames = String(Number(document.documentElement.dataset.frames ?? 0) + 1);
+            document.documentElement.dataset.frames = String(Number(document.documentElement.dataset.frames) + 1);
             return request(callback);
         };
     });
-    await page.goto("/");
-    const frames = () => page.evaluate(() => Number(document.documentElement.dataset.frames ?? 0));
-    expect(await frames()).toBe(0);
+    const framesAfter = async (time: number) => {
+        await page.clock.runFor(time);
+        return page.evaluate(() => Number(document.documentElement.dataset.frames));
+    };
+    expect(await framesAfter(SETTLE_TIME)).toBe(0);
     await radio(page, 4).check();
-    await expect.poll(() => position(page)).toBe(4);
-    const settled = await frames();
+    const settled = await framesAfter(SETTLE_TIME);
     expect(settled).toBeGreaterThan(5);
-    await page.waitForTimeout(200);
-    expect(await frames()).toBe(settled);
+    expect(await position(page)).toBe(4);
+    expect(await framesAfter(SETTLE_TIME)).toBe(settled);
 });
 
 test("changing direction halfway keeps the position and the speed", async ({ page }) => {
@@ -147,7 +150,10 @@ test("changing direction halfway keeps the position and the speed", async ({ pag
     await radio(page, 4).check();
     let previous = await advance(page);
     let current = previous;
-    while (current < 1.5) [previous, current] = [current, await advance(page)];
+    for (let time = 0; current < 1.5 && time < SETTLE_TIME; time += FRAME) {
+        [previous, current] = [current, await advance(page)];
+    }
+    expect(current).toBeGreaterThanOrEqual(1.5);
     const speed = current - previous;
     expect(speed).toBeGreaterThan(0.1);
 
@@ -237,16 +243,13 @@ test("reduced motion finishes a change that is under way and removes the next on
     expect(await position(page)).toBe(0);
 });
 
-test("going back to the page keeps the indicator on the chosen widget", async ({ page }) => {
+test("going back to the page keeps the chosen widget and its indicator", async ({ page }) => {
     await page.goto("/");
     await radio(page, 3).check();
     await page.goto("/this-page-does-not-exist");
     await page.goBack();
-    const chosen = await page
-        .getByRole("radio")
-        .evaluateAll(radios => radios.findIndex(radio => (radio as HTMLInputElement).checked));
-    await expect.poll(() => position(page)).toBe(chosen);
-    await expectChosen(page, chosen);
+    await expectChosen(page, 3);
+    await expect.poll(() => position(page)).toBe(3);
 });
 
 test("when the tray wraps, a static bar marks the chosen widget", async ({ page }) => {

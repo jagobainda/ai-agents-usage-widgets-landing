@@ -21,15 +21,23 @@ async function checkPage(page: Page) {
 }
 
 async function watchProblems(page: Page, baseURL: string | undefined) {
-    const problems: string[] = [];
-    page.on("pageerror", error => problems.push(error.message));
+    const problems = {
+        errors: [] as { text: string; url: string }[],
+        failed: [] as string[],
+        external: [] as string[],
+    };
+    page.on("pageerror", error => problems.errors.push({ text: error.message, url: page.url() }));
     page.on("console", message => {
-        if (message.type() === "error") problems.push(message.text());
+        if (message.type() === "error") problems.errors.push({ text: message.text(), url: message.location().url });
+    });
+    page.on("requestfailed", request => problems.failed.push(request.url()));
+    page.on("response", response => {
+        if (!response.ok() && !response.request().isNavigationRequest()) problems.failed.push(response.url());
     });
     await page.route(
         url => url.origin !== baseURL,
         route => {
-            problems.push(route.request().url());
+            problems.external.push(route.request().url());
             return route.abort();
         },
     );
@@ -40,7 +48,7 @@ test("home loads without console errors or third-party requests", async ({ page,
     const problems = await watchProblems(page, baseURL);
     expect((await page.goto("/", { waitUntil: "networkidle" }))?.status()).toBe(200);
     await checkPage(page);
-    expect(problems).toEqual([]);
+    expect(problems).toEqual({ errors: [], failed: [], external: [] });
 });
 
 test("unknown routes return a noindex 404", async ({ page, baseURL }) => {
@@ -49,7 +57,8 @@ test("unknown routes return a noindex 404", async ({ page, baseURL }) => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
     await expect(page.locator('link[rel="canonical"], meta[property^="og:"]')).toHaveCount(0);
     await checkPage(page);
-    expect(problems.filter(problem => !problem.includes("404"))).toEqual([]);
+    const expectedError = { text: expect.stringContaining("404"), url: new URL(MISSING_PATH, baseURL).href };
+    expect(problems).toEqual({ errors: [expectedError], failed: [], external: [] });
 });
 
 test("JSON-LD cannot close its script element", async ({ page }) => {

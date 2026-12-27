@@ -99,7 +99,9 @@ for (const [width, height] of SCROLLING_SIZES) {
         await expectCleanTitle(page);
         await expectScrollsTo(page, scroll);
         await openAtRest(page, "/this-page-does-not-exist");
-        await expectScrollsTo(page, await expectCleanLayout(page, notFoundTexts));
+        const notFoundScroll = await expectCleanLayout(page, notFoundTexts);
+        await expectCleanTitle(page);
+        await expectScrollsTo(page, notFoundScroll);
     });
 }
 
@@ -112,8 +114,12 @@ for (const [width, height] of LARGE_TEXT_SIZES) {
         await setTextSize(page, 32);
         await openAtRest(page, "/");
         expect(await textSize()).toBeGreaterThan(usual * 1.7);
-        await expectScrollsTo(page, await checkEveryWidget(page));
+        const scroll = await checkEveryWidget(page);
+        await expectCleanTitle(page);
+        await expectScrollsTo(page, scroll);
         await openAtRest(page, "/this-page-does-not-exist");
-        await expectScrollsTo(page, await expectCleanLayout(page, notFoundTexts));
+        const notFoundScroll = await expectCleanLayout(page, notFoundTexts);
+        await expectCleanTitle(page);
+        await expectScrollsTo(page, notFoundScroll);
     });
 }
