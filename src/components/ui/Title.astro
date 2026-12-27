@@ -46,6 +46,35 @@ const { heading, script } = Astro.props;
             0 0 0.4em rgb(255 61 242 / 0.6);
     }
 
+    @media (prefers-reduced-motion: no-preference) {
+        .script {
+            animation: switch-on 300ms linear;
+        }
+
+        :global([data-ambience="paused"]) .script {
+            animation-play-state: paused;
+        }
+
+        :global([data-ambience="off"]) .script {
+            animation: none;
+        }
+    }
+
+    @keyframes switch-on {
+        0%,
+        35%,
+        69% {
+            opacity: 0.15;
+        }
+
+        12%,
+        34%,
+        70%,
+        100% {
+            opacity: 1;
+        }
+    }
+
     @media (forced-colors: active) {
         .chrome {
             background: none;

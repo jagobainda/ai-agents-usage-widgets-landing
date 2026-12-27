@@ -59,6 +59,10 @@ const palm = palmTree();
     <div class="screen absolute inset-0"></div>
 </div>
 
+<script>
+    import "../../scripts/scene";
+</script>
+
 <style>
     .scene {
         --horizon: 63svh;
@@ -204,6 +208,38 @@ const palm = palmTree();
         background:
             repeating-linear-gradient(rgb(0 0 0 / 0.2) 0 1px, transparent 1px 4px),
             radial-gradient(ellipse 80% 75%, transparent 60%, rgb(5 0 15 / 0.6));
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .floor i {
+            animation:
+                approach 1.6s var(--cruise) 2,
+                approach 1.6s 3.2s var(--brake);
+        }
+
+        .bloom {
+            animation: breathe 4s ease-in-out;
+        }
+
+        :global([data-ambience="paused"]) :is(.floor i, .bloom) {
+            animation-play-state: paused;
+        }
+
+        :global([data-ambience="off"]) :is(.floor i, .bloom) {
+            animation: none;
+        }
+    }
+
+    @keyframes approach {
+        to {
+            transform: translateY(calc(var(--travel) * 100cqh));
+        }
+    }
+
+    @keyframes breathe {
+        50% {
+            opacity: 0.85;
+        }
     }
 
     @media (min-width: 64rem) {

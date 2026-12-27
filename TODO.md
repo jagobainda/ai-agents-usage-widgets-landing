@@ -6,10 +6,6 @@ Pending setup tasks for this fresh template. Delete each line once done.
 
 - [ ] Fill in `README.md`.
 
-## Content and code
-
-- [ ] Uninstall `animejs` if the project ends up without animations that use it.
-
 ## Client scripts (when you need them)
 
 There is **no `src/scripts/main.ts` catch-all**. Create a domain module per need

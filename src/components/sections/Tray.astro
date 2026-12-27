@@ -9,7 +9,7 @@ const { legend, usedSuffix, options } = Astro.props;
 ---
 
 <div class="@container mx-auto max-w-xl lg:mx-0 lg:w-[27.5rem]">
-    <fieldset class="tray grid min-w-0 grid-cols-3 @min-[19rem]:grid-cols-5">
+    <fieldset class="tray relative grid min-w-0 grid-cols-3 @min-[19rem]:grid-cols-5" data-tray>
         <legend class="sr-only">{legend}</legend>
         {options.map(({ id, popupId, name, accent, percent }, i) => (
             <label class="option relative grid min-h-12 content-center py-1 text-center outline-ice lg:min-h-15">
@@ -31,8 +31,15 @@ const { legend, usedSuffix, options } = Astro.props;
                 </strong>
             </label>
         ))}
+        <span class="indicator absolute bottom-0 left-0 hidden w-1/5" aria-hidden="true" data-indicator></span>
     </fieldset>
 </div>
+
+<script>
+    import { animateTray } from "../../scripts/tray";
+
+    document.querySelectorAll<HTMLElement>("[data-tray]").forEach(animateTray);
+</script>
 
 <style>
     .option:hover {
@@ -49,7 +56,8 @@ const { legend, usedSuffix, options } = Astro.props;
         outline-offset: -2px;
     }
 
-    .option:has(:checked)::after {
+    .option:has(:checked)::after,
+    .indicator::after {
         position: absolute;
         inset: auto 22% 0;
         height: 3px;
@@ -58,8 +66,32 @@ const { legend, usedSuffix, options } = Astro.props;
         content: "";
     }
 
+    @container (min-width: 19rem) {
+        .tray[data-animated] {
+            .option::after {
+                display: none;
+            }
+
+            .indicator {
+                display: block;
+            }
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .option > :not(input) {
+            transition: scale 160ms ease-out;
+        }
+
+        .option:active > :not(input) {
+            scale: 0.96;
+            transition-duration: 0s;
+        }
+    }
+
     @media (forced-colors: active) {
-        .option:has(:checked)::after {
+        .option:has(:checked)::after,
+        .indicator::after {
             background: Highlight;
             forced-color-adjust: none;
         }

@@ -48,6 +48,19 @@ const { href, variant } = Astro.props;
             inset 0 0 12px rgb(45 226 255 / 0.35);
     }
 
+    @media (prefers-reduced-motion: no-preference) {
+        a {
+            transition:
+                box-shadow 200ms,
+                scale 160ms ease-out;
+        }
+
+        a:active {
+            scale: 0.96;
+            transition-duration: 200ms, 0s;
+        }
+    }
+
     @media (forced-colors: active) {
         a {
             border: 2px solid LinkText;

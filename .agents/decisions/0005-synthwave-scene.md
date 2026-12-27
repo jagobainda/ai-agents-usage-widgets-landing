@@ -1,4 +1,4 @@
-# Synthwave scene
+# Synthwave scene with Apple motion
 
 The page is a Windows desktop whose wallpaper is a synthwave sunset, drawn at build time by `src/lib/scenery.ts` as inline
 SVG and CSS. The floor uses loose lines instead of the usual plane with `rotateX`, which Chromium painted over the panels.
@@ -7,3 +7,9 @@ The exceptions to the style are for legibility. The scanlines and the vignette s
 chrome title is lighter than usual because the letters would split at phone sizes. The main button has dark text, 6.1:1 or
 more on its gradient, because white stays below 3.4:1. There is no car because the panel covers the road.
 Reading text always sits on a panel. The scene is hidden with forced colours.
+
+Synthwave decides how the page looks and Apple Motion how it behaves. The style asks for a floor that moves in a loop, but
+WCAG 2.2.2 requires a pause control for automatic motion longer than five seconds, and Apple Motion rejects idle loops. The
+ambience therefore runs once: the floor advances for 4.8 s and brakes, the sun breathes for 4 s and the script flashes twice.
+Each line moves with `transform` to the place of the next one, and its `linear()` easing keeps the perspective.
+`src/scripts/scene.ts` pauses the ambience while the tab is hidden and ends it for good when reduced motion is on.
