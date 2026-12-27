@@ -260,6 +260,21 @@ test("when the tray wraps, a static bar marks the chosen widget", async ({ page 
     expect(await barOf(0)).toBe("none");
 });
 
+test("when the tray wraps, the popups change without moving, also halfway through a change", async ({ page }) => {
+    await setTextSize(page, 32);
+    await openPaused(page);
+    const shiftOf = async (i: number) => (await positions(page)).popups[i];
+    await radio(page, 4).check();
+    await page.clock.runFor(4 * FRAME);
+    expect(await shiftOf(4)).toBeGreaterThan(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => shiftOf(4)).toBe(0);
+
+    await radio(page, 0).check();
+    expect(await shiftOf(0)).toBe(0);
+    await expectChosen(page, 0);
+});
+
 test("focus and choice stay visible with forced colours", async ({ page }) => {
     await page.emulateMedia({ forcedColors: "active" });
     await page.goto("/");

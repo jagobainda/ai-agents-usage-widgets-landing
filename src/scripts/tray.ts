@@ -7,6 +7,7 @@ export function animateTray(tray: HTMLElement) {
     const popups = radios.map(radio => document.getElementById(radio.getAttribute("aria-describedby")!)!);
     const indicator = tray.querySelector<HTMLElement>("[data-indicator]")!;
     const chosen = () => radios.findIndex(radio => radio.checked);
+    const slides = () => !reducedMotion.matches && indicator.checkVisibility();
 
     const spring = new Spring(position => {
         indicator.style.transform = `translateX(${position * 100}%)`;
@@ -15,9 +16,13 @@ export function animateTray(tray: HTMLElement) {
             popup.style.transform = `translateX(${distance / (1 + Math.abs(distance))}rem)`;
         });
     });
+    const finishUnlessSliding = () => {
+        if (!slides()) spring.finish();
+    };
 
-    tray.addEventListener("change", () => (reducedMotion.matches ? spring.jump(chosen()) : spring.to(chosen())));
-    reducedMotion.addEventListener("change", () => reducedMotion.matches && spring.finish());
+    tray.addEventListener("change", () => (slides() ? spring.to(chosen()) : spring.jump(chosen())));
+    reducedMotion.addEventListener("change", finishUnlessSliding);
+    new ResizeObserver(finishUnlessSliding).observe(tray);
     window.addEventListener("pageshow", () => spring.jump(chosen()));
     spring.jump(chosen());
     tray.dataset.animated = "";
