@@ -1,0 +1,67 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const LONGEST_WITHOUT_CONTROL = 5000;
+
+const animations = (page: Page) =>
+    page.evaluate(() =>
+        document
+            .getAnimations()
+            .filter(animation => animation instanceof CSSAnimation)
+            .map(animation => {
+                const effect = animation.effect as KeyframeEffect;
+                const metadata = ["offset", "computedOffset", "easing", "composite"];
+                return {
+                    name: animation.animationName,
+                    state: animation.playState,
+                    end: Number(effect.getComputedTiming().endTime),
+                    properties: effect
+                        .getKeyframes()
+                        .flatMap(frame => Object.keys(frame).filter(key => !metadata.includes(key))),
+                };
+            }),
+    );
+const states = async (page: Page) => [...new Set((await animations(page)).map(({ state }) => state))];
+
+async function setHidden(page: Page, hidden: boolean) {
+    await page.evaluate(hidden => {
+        Object.defineProperty(document, "hidden", { value: hidden, configurable: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+}
+
+for (const path of ["/", "/this-page-does-not-exist"]) {
+    test(`the ambience of ${path} only moves transform and opacity, and ends`, async ({ page }) => {
+        await page.goto(path);
+        const running = await animations(page);
+        expect(running.length).toBeGreaterThan(10);
+        const properties = new Set(running.flatMap(({ properties }) => properties));
+        expect([...properties].sort()).toEqual(["opacity", "transform"]);
+        for (const { end } of running) expect(end).toBeLessThanOrEqual(LONGEST_WITHOUT_CONTROL);
+        await expect.poll(() => animations(page), { timeout: LONGEST_WITHOUT_CONTROL + 3000 }).toEqual([]);
+    });
+}
+
+test("the ambience pauses while the tab is hidden", async ({ page }) => {
+    await page.goto("/");
+    expect(await states(page)).toEqual(["running"]);
+    await setHidden(page, true);
+    expect(await states(page)).toEqual(["paused"]);
+    await setHidden(page, false);
+    expect(await states(page)).toEqual(["running"]);
+});
+
+test("reduced motion removes the ambience, also with the page open, and it does not come back", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    expect(await animations(page)).toEqual([]);
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    expect((await animations(page)).length).toBeGreaterThan(10);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator("html")).toHaveAttribute("data-ambience", "off");
+    expect(await animations(page)).toEqual([]);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.waitForTimeout(100);
+    expect(await animations(page)).toEqual([]);
+});

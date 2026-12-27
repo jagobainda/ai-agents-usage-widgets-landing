@@ -14,21 +14,18 @@ const { legend, usedSuffix, options } = Astro.props;
         {options.map(({ id, popupId, name, accent, percent }, i) => (
             <label class="option relative grid min-h-12 content-center py-1 text-center outline-ice lg:min-h-15">
                 <input
-                    class="absolute inset-0 size-full opacity-0"
+                    class="absolute inset-0 z-1 size-full opacity-0"
                     id={id}
                     type="radio"
                     name="widget"
+                    aria-label={`${name}, ${percent}${usedSuffix}`}
                     aria-describedby={popupId}
                     checked={i === 0}
                 />
-                <span class="order-2 text-[.78rem] leading-[1.1] font-semibold lg:text-sm lg:leading-[1.1]">
-                    {name}
-                </span>
-                <span class="sr-only">, </span>
-                <strong class="order-1 font-windows text-xl leading-[1.1]" style={{ color: accent }}>
+                <strong class="font-windows text-xl leading-[1.1]" style={{ color: accent }}>
                     {percent}
-                    <span class="sr-only">{usedSuffix}</span>
                 </strong>
+                <span class="text-[.78rem] leading-[1.1] font-semibold lg:text-sm lg:leading-[1.1]">{name}</span>
             </label>
         ))}
         <span class="indicator absolute bottom-0 left-0 hidden w-1/5" aria-hidden="true" data-indicator></span>

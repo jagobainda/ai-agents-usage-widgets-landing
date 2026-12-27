@@ -1,16 +1,26 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { serializeJsonLd } from "../../src/lib/seo";
+import notFound from "../../src/content/pages/404.json" with { type: "json" };
+import home from "../../src/content/pages/index.json" with { type: "json" };
+import { serializeJsonLd, SITE_URL } from "../../src/lib/seo";
+import { expectOpenPopup, widgets } from "./content";
+import { openAtRest } from "./layout";
+
+const MISSING_PATH = "/this-page-does-not-exist";
+
+async function expectAccessible(page: Page) {
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations).toEqual([]);
+}
 
 async function checkPage(page: Page) {
     await expect(page).toHaveTitle(/\S/);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/\S/);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations).toEqual([]);
+    await expectAccessible(page);
 }
 
-test("home loads without console errors or third-party requests", async ({ page, baseURL }) => {
+async function watchProblems(page: Page, baseURL: string | undefined) {
     const problems: string[] = [];
     page.on("pageerror", error => problems.push(error.message));
     page.on("console", message => {
@@ -23,16 +33,23 @@ test("home loads without console errors or third-party requests", async ({ page,
             return route.abort();
         },
     );
-    expect((await page.goto("/"))?.status()).toBe(200);
+    return problems;
+}
+
+test("home loads without console errors or third-party requests", async ({ page, baseURL }) => {
+    const problems = await watchProblems(page, baseURL);
+    expect((await page.goto("/", { waitUntil: "networkidle" }))?.status()).toBe(200);
     await checkPage(page);
     expect(problems).toEqual([]);
 });
 
-test("unknown routes return a noindex 404", async ({ page }) => {
-    expect((await page.goto("/this-page-does-not-exist"))?.status()).toBe(404);
+test("unknown routes return a noindex 404", async ({ page, baseURL }) => {
+    const problems = await watchProblems(page, baseURL);
+    expect((await page.goto(MISSING_PATH, { waitUntil: "networkidle" }))?.status()).toBe(404);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
     await expect(page.locator('link[rel="canonical"], meta[property^="og:"]')).toHaveCount(0);
     await checkPage(page);
+    expect(problems.filter(problem => !problem.includes("404"))).toEqual([]);
 });
 
 test("JSON-LD cannot close its script element", async ({ page }) => {
@@ -43,3 +60,88 @@ test("JSON-LD cannot close its script element", async ({ page }) => {
     expect(JSON.parse(await scripts.innerHTML())).toEqual(data);
     await expect(page).toHaveTitle("safe");
 });
+
+test("the structured data describes the product without a version, a price or a rating", async ({ page }) => {
+    await page.goto("/");
+    const data = JSON.parse(await page.locator('script[type="application/ld+json"]').innerHTML());
+    expect(data).toEqual({
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: home.heading.join(" "),
+        description: home.description,
+        url: `${SITE_URL}/`,
+        downloadUrl: home.actions[0].href,
+        operatingSystem: "Windows",
+        applicationCategory: "DeveloperApplication",
+        license: expect.stringContaining(home.actions[1].href),
+        author: { "@type": "Person", name: home.credits.label, url: home.credits.href },
+    });
+});
+
+test("links stay in the same tab and lead to the releases, the product and its author", async ({ page }) => {
+    await page.goto("/");
+    const links = page.getByRole("link");
+    expect(await links.evaluateAll(links => links.map(link => link.getAttribute("href")))).toEqual([
+        ...home.actions.map(({ href }) => href),
+        home.credits.href,
+    ]);
+    expect(home.actions[0].href).toBe(`${home.actions[1].href}/releases/latest`);
+    await expect(page.locator("a[target]")).toHaveCount(0);
+    expect(await page.locator("body").innerText()).not.toMatch(/\bv?\d+\.\d+/);
+
+    await page.goto(MISSING_PATH);
+    await page.getByRole("link", { name: notFound.actions[0].label }).click();
+    await expect(page).toHaveURL("/");
+});
+
+test("search engines and social cards get the copy, the address and the image", async ({ page, request }) => {
+    await page.goto("/");
+    await expect(page).toHaveTitle(home.title);
+    const metadata = {
+        'link[rel="canonical"]': ["href", `${SITE_URL}/`],
+        'meta[name="description"]': ["content", home.description],
+        'meta[property="og:url"]': ["content", `${SITE_URL}/`],
+        'meta[property="og:title"]': ["content", home.title],
+        'meta[property="og:image"]': ["content", new RegExp(`^${RegExp.escape(SITE_URL)}/`)],
+        'meta[property="og:image:alt"]': ["content", home.ogImageAlt],
+        'meta[name="twitter:card"]': ["content", "summary_large_image"],
+    } as const;
+    for (const [selector, [attribute, value]] of Object.entries(metadata)) {
+        await expect(page.locator(selector)).toHaveAttribute(attribute, value);
+    }
+
+    const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+    const icons = await page
+        .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+        .evaluateAll(links => links.map(link => link.getAttribute("href")!));
+    expect(icons).toHaveLength(3);
+    for (const path of [new URL(image!).pathname, ...icons]) {
+        const response = await request.get(path);
+        expect(response.ok()).toBe(true);
+        expect(response.headers()["content-type"]).toMatch(/^image\//);
+    }
+
+    expect(await (await request.get("/robots.txt")).text()).toContain(`Sitemap: ${SITE_URL}/sitemap-index.xml`);
+    const locations = async (path: string) =>
+        [...(await (await request.get(path)).text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(([, location]) => location);
+    expect(await locations("/sitemap-index.xml")).toEqual([`${SITE_URL}/sitemap-0.xml`]);
+    expect(await locations("/sitemap-0.xml")).toEqual([`${SITE_URL}/`]);
+});
+
+for (const [width, height] of [
+    [1440, 900],
+    [768, 1024],
+    [360, 740],
+]) {
+    test(`axe finds nothing at ${width}×${height} with any widget`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await openAtRest(page, "/");
+        for (const i of widgets.keys()) {
+            await page.getByRole("radio").nth(i).check();
+            await expectOpenPopup(page, i);
+            await expectAccessible(page);
+        }
+        await openAtRest(page, MISSING_PATH);
+        await expectAccessible(page);
+    });
+}
