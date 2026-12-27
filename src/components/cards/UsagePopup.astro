@@ -25,7 +25,7 @@ const { popupTitle, accent, labelColor = accent, logo, needs, windows, details, 
         <Image slot="logo" class="size-4.5 lg:size-5" src={logo} alt="" loading="eager" />
         <div class="px-2 py-1.5 text-xs leading-tight text-window-muted lg:p-4 lg:pt-2 lg:text-[.8333rem]">
             {windows.map(({ label, percent, resets }) => (
-                <div class="card mb-1 bg-window-card px-2.5 pt-1 pb-[.3125rem] lg:mb-2.5 lg:px-3.5 lg:py-[.9375rem]">
+                <div class="mb-1 bg-window-card px-2.5 pt-1 pb-[.3125rem] lg:mb-2.5 lg:px-3.5 lg:py-[.9375rem]">
                     <p class="flex min-h-5.5 items-center justify-between gap-2 font-bold lg:min-h-[1.55rem]">
                         <span class="text-sm leading-tight lg:text-[.9167rem]" style={{ color: labelColor }}>
                             {label}
