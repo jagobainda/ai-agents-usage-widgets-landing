@@ -47,27 +47,23 @@ const { heading, script } = Astro.props;
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        .script {
+        :global(:is([data-ambience="on"], [data-ambience="paused"])) .script {
             animation: switch-on 300ms linear;
         }
 
         :global([data-ambience="paused"]) .script {
             animation-play-state: paused;
         }
-
-        :global([data-ambience="off"]) .script {
-            animation: none;
-        }
     }
 
     @keyframes switch-on {
-        0%,
+        12%,
         35%,
         69% {
             opacity: 0.15;
         }
 
-        12%,
+        0%,
         34%,
         70%,
         100% {

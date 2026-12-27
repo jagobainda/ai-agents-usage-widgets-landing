@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const LONGEST_WITHOUT_CONTROL = 5000;
+const PATHS = ["/", "/this-page-does-not-exist"];
 
 const animations = (page: Page) =>
     page.evaluate(() =>
@@ -29,7 +30,7 @@ async function setHidden(page: Page, hidden: boolean) {
     }, hidden);
 }
 
-for (const path of ["/", "/this-page-does-not-exist"]) {
+for (const path of PATHS) {
     test(`the ambience of ${path} only moves transform and opacity, and ends`, async ({ page }) => {
         await page.goto(path);
         const running = await animations(page);
@@ -61,7 +62,23 @@ test("reduced motion removes the ambience, also with the page open, and it does 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(page.locator("html")).toHaveAttribute("data-ambience", "off");
     expect(await animations(page)).toEqual([]);
+    await page.evaluate(() =>
+        window
+            .matchMedia("(prefers-reduced-motion: reduce)")
+            .addEventListener("change", () => (document.documentElement.dataset.motionIsBack = "")),
+    );
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.waitForTimeout(100);
+    await expect(page.locator("html")).toHaveAttribute("data-motion-is-back");
     expect(await animations(page)).toEqual([]);
+});
+
+test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    for (const path of PATHS) {
+        test(`the ambience of ${path} never starts`, async ({ page }) => {
+            await page.goto(path);
+            expect(await animations(page)).toEqual([]);
+        });
+    }
 });

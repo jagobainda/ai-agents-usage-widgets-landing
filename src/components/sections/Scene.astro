@@ -211,22 +211,19 @@ const palm = palmTree();
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        .floor i {
+        :global(:is([data-ambience="on"], [data-ambience="paused"])) .floor i {
             animation:
                 approach 1.6s var(--cruise) 2,
                 approach 1.6s 3.2s var(--brake);
         }
 
-        .bloom {
+        :global(:is([data-ambience="on"], [data-ambience="paused"])) .bloom {
             animation: breathe 4s ease-in-out;
         }
 
-        :global([data-ambience="paused"]) :is(.floor i, .bloom) {
+        :global([data-ambience="paused"]) .floor i,
+        :global([data-ambience="paused"]) .bloom {
             animation-play-state: paused;
-        }
-
-        :global([data-ambience="off"]) :is(.floor i, .bloom) {
-            animation: none;
         }
     }
 

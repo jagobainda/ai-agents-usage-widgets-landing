@@ -12,4 +12,7 @@ Synthwave decides how the page looks and Apple Motion how it behaves. The style 
 WCAG 2.2.2 requires a pause control for automatic motion longer than five seconds, and Apple Motion rejects idle loops. The
 ambience therefore runs once: the floor advances for 4.8 s and brakes, the sun breathes for 4 s and the script flashes twice.
 Each line moves with `transform` to the place of the next one, and its `linear()` easing keeps the perspective.
-`src/scripts/scene.ts` pauses the ambience while the tab is hidden and ends it for good when reduced motion is on.
+
+The scene and the title are static until `src/scripts/scene.ts` starts the ambience, so nothing moves that the script cannot
+pause: it pauses while the tab is hidden and ends for good when reduced motion is on. Every animation starts from the static
+state, so the start shows no jump.
