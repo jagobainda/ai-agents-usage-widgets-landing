@@ -155,26 +155,28 @@ for (const [width, height] of [
     });
 }
 
-test("the transparency and contrast preferences make panels and their edges solid", async ({ page }) => {
-    await page.goto("/");
-    const translucent = (property: "backgroundColor" | "borderTopColor") =>
-        page
-            .locator("main :not(.scene, .scene *, label)")
-            .evaluateAll(
-                (elements, property) =>
-                    elements.filter(element => /[,/] 0?\.\d+\)$/.test(getComputedStyle(element)[property])).length,
-                property,
-            );
-    expect(await translucent("backgroundColor")).toBeGreaterThan(0);
-    expect(await translucent("borderTopColor")).toBeGreaterThan(0);
+for (const { preference, value, property } of [
+    { preference: "prefers-reduced-transparency", value: "reduce", property: "backgroundColor" },
+    { preference: "prefers-contrast", value: "more", property: "borderTopColor" },
+] as const) {
+    test(`${preference} makes every translucent ${property} solid`, async ({ page }) => {
+        await page.goto("/");
+        const opacities = () =>
+            page
+                .locator("main :not(.scene, .scene *, label)")
+                .evaluateAll(
+                    (elements, property) =>
+                        elements.map(element =>
+                            Number(/(?:^rgba.*,|\/) ?([\d.]+)\)$/.exec(getComputedStyle(element)[property])?.[1] ?? 1),
+                        ),
+                    property,
+                );
+        const translucent = (await opacities()).flatMap((opacity, i) => (opacity > 0 && opacity < 1 ? [i] : []));
+        expect(translucent.length).toBeGreaterThan(0);
 
-    const session = await page.context().newCDPSession(page);
-    await session.send("Emulation.setEmulatedMedia", {
-        features: [
-            { name: "prefers-reduced-transparency", value: "reduce" },
-            { name: "prefers-contrast", value: "more" },
-        ],
+        const session = await page.context().newCDPSession(page);
+        await session.send("Emulation.setEmulatedMedia", { features: [{ name: preference, value }] });
+        const preferred = await opacities();
+        expect(translucent.map(i => preferred[i])).toEqual(translucent.map(() => 1));
     });
-    expect(await translucent("backgroundColor")).toBe(0);
-    expect(await translucent("borderTopColor")).toBe(0);
-});
+}

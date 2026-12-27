@@ -21,7 +21,9 @@ const animations = (page: Page) =>
                 };
             }),
     );
-const states = async (page: Page) => [...new Set((await animations(page)).map(({ state }) => state))];
+const statesByName = async (page: Page) =>
+    Object.fromEntries((await animations(page)).map(({ name, state }) => [name, state]));
+const everyAnimation = (state: AnimationPlayState) => ({ approach: state, breathe: state, "switch-on": state });
 
 async function setHidden(page: Page, hidden: boolean) {
     await page.evaluate(hidden => {
@@ -42,13 +44,14 @@ for (const path of PATHS) {
     });
 }
 
-test("the ambience pauses while the tab is hidden", async ({ page }) => {
+test("the ambience waits in a hidden tab and pauses when the tab is hidden", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(document, "hidden", { value: true, configurable: true }));
     await page.goto("/");
-    expect(await states(page)).toEqual(["running"]);
-    await setHidden(page, true);
-    expect(await states(page)).toEqual(["paused"]);
+    expect(await statesByName(page)).toEqual(everyAnimation("paused"));
     await setHidden(page, false);
-    expect(await states(page)).toEqual(["running"]);
+    expect(await statesByName(page)).toEqual(everyAnimation("running"));
+    await setHidden(page, true);
+    expect(await statesByName(page)).toEqual(everyAnimation("paused"));
 });
 
 test("reduced motion removes the ambience, also with the page open, and it does not come back", async ({ page }) => {
@@ -78,7 +81,10 @@ test.describe("without JavaScript", () => {
     for (const path of PATHS) {
         test(`the ambience of ${path} never starts`, async ({ page }) => {
             await page.goto(path);
-            expect(await animations(page)).toEqual([]);
+            const names = await page
+                .locator("body *")
+                .evaluateAll(elements => elements.map(element => getComputedStyle(element).animationName));
+            expect([...new Set(names)]).toEqual(["none"]);
         });
     }
 });
