@@ -31,6 +31,10 @@ function positions(page: Page) {
     });
 }
 
+async function expectCentredPopups(page: Page) {
+    await expect.poll(async () => (await positions(page)).popups).toEqual(widgets.map(() => 0));
+}
+
 const position = async (page: Page) => (await positions(page)).indicator;
 
 async function advance(page: Page) {
@@ -225,10 +229,12 @@ test("reduced motion finishes a change that is under way and removes the next on
     expect(await position(page)).toBeLessThan(4);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect.poll(() => position(page)).toBe(4);
+    await expectCentredPopups(page);
     await expectChosen(page, 4);
 
     await radio(page, 1).check();
     expect(await position(page)).toBe(1);
+    await expectCentredPopups(page);
     await expectChosen(page, 1);
     await option(page, 3).hover();
     await page.mouse.down();
@@ -266,15 +272,14 @@ test("when the tray wraps, a static bar marks the chosen widget", async ({ page 
 test("when the tray wraps, the popups change without moving, also halfway through a change", async ({ page }) => {
     await setTextSize(page, 32);
     await openPaused(page);
-    const shiftOf = async (i: number) => (await positions(page)).popups[i];
     await radio(page, 4).check();
     await page.clock.runFor(4 * FRAME);
-    expect(await shiftOf(4)).toBeGreaterThan(0);
+    expect((await positions(page)).popups[4]).toBeGreaterThan(0);
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect.poll(() => shiftOf(4)).toBe(0);
+    await expectCentredPopups(page);
 
     await radio(page, 0).check();
-    expect(await shiftOf(0)).toBe(0);
+    await expectCentredPopups(page);
     await expectChosen(page, 0);
 });
 

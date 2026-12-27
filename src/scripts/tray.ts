@@ -7,12 +7,13 @@ export function animateTray(tray: HTMLElement) {
     const popups = radios.map(radio => document.getElementById(radio.getAttribute("aria-describedby")!)!);
     const indicator = tray.querySelector<HTMLElement>("[data-indicator]")!;
     const chosen = () => radios.findIndex(radio => radio.checked);
-    const slides = () => !reducedMotion.matches && indicator.checkVisibility();
+    const slides = () => !reducedMotion.matches && getComputedStyle(indicator).display !== "none";
 
     const spring = new Spring(position => {
+        const sliding = slides();
         indicator.style.transform = `translateX(${position * 100}%)`;
         popups.forEach((popup, i) => {
-            const distance = i - position;
+            const distance = sliding ? i - position : 0;
             popup.style.transform = `translateX(${distance / (1 + Math.abs(distance))}rem)`;
         });
     });
