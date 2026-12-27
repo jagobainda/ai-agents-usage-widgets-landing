@@ -145,3 +145,27 @@ for (const [width, height] of [
         await expectAccessible(page);
     });
 }
+
+test("the transparency and contrast preferences make panels and their edges solid", async ({ page }) => {
+    await page.goto("/");
+    const translucent = (property: "backgroundColor" | "borderTopColor") =>
+        page
+            .locator("main :not(.scene, .scene *, label)")
+            .evaluateAll(
+                (elements, property) =>
+                    elements.filter(element => /[,/] 0?\.\d+\)$/.test(getComputedStyle(element)[property])).length,
+                property,
+            );
+    expect(await translucent("backgroundColor")).toBeGreaterThan(0);
+    expect(await translucent("borderTopColor")).toBeGreaterThan(0);
+
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setEmulatedMedia", {
+        features: [
+            { name: "prefers-reduced-transparency", value: "reduce" },
+            { name: "prefers-contrast", value: "more" },
+        ],
+    });
+    expect(await translucent("backgroundColor")).toBe(0);
+    expect(await translucent("borderTopColor")).toBe(0);
+});

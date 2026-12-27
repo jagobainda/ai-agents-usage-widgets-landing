@@ -8,6 +8,11 @@ chrome title is lighter than usual because the letters would split at phone size
 more on its gradient, because white stays below 3.4:1. There is no car because the panel covers the road.
 Reading text always sits on a panel. The scene is hidden with forced colours.
 
+The panel of the introduction has an opacity of 0.90: the scene still shows through, and the muted note keeps at least 7.9:1
+over the brightest colours. With reduced transparency the panel and its buttons are opaque, and with more contrast the edges
+of the panel and the taskbar are solid ice. The fonts are Fontsource packages served from this domain, so that a visit sends
+no request to a third party.
+
 Synthwave decides how the page looks and Apple Motion how it behaves. The style asks for a floor that moves in a loop, but
 WCAG 2.2.2 requires a pause control for automatic motion longer than five seconds, and Apple Motion rejects idle loops. The
 ambience therefore runs once: the floor advances for 4.8 s and brakes, the sun breathes for 4 s and the script flashes twice.
