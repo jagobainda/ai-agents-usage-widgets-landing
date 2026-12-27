@@ -1,15 +1,50 @@
 @import "tailwindcss";
 
-:root {
-    --bg-primary: #ffffff;
-    --bg-secondary: #f0f0f0;
-    --text-color: #1a1a1a;
+@custom-variant desktop-lg (@media (min-width: 120rem) and (min-height: 60rem));
+@custom-variant desktop-xl (@media (min-width: 150rem) and (min-height: 80rem));
+
+@theme inline {
+    --font-display: var(--font-orbitron);
+    --font-script: var(--font-mr-dafoe);
+    --font-sans: var(--font-rajdhani);
+    --font-hud: var(--font-share-tech-mono);
+    --font-windows: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-body.dark {
-    --bg-primary: #161616;
-    --bg-secondary: #242424;
-    --text-color: #f5f5f5;
+@theme static {
+    --color-night: #07021a;
+    --color-violet: #1d0846;
+    --color-plum: #4a0f6e;
+    --color-horizon: #8a1a7c;
+    --color-horizon-line: #ff9df5;
+    --color-floor: #1a0638;
+    --color-abyss: #080114;
+    --color-magenta: #ff3df2;
+    --color-pink: #ff3d8b;
+    --color-blush: #ffd1f3;
+    --color-neon-violet: #b44dff;
+    --color-cyan: #2de2ff;
+    --color-ice: #7ef9ff;
+    --color-sun-top: #fff35c;
+    --color-sun-mid: #ff9e3d;
+    --color-sun-base: #d4148f;
+    --color-ink: #f3e9ff;
+    --color-muted: #c3b2e6;
+    --color-panel: #160834;
+    --color-taskbar: #0d0620;
+
+    --color-window: #1b1c20;
+    --color-window-bar: #131418;
+    --color-window-card: #24262c;
+    --color-window-track: #2c2f36;
+    --color-window-text: #e9eaee;
+    --color-window-muted: #9aa0a8;
+    --color-window-neutral: #7a818c;
+
+    --color-status-ok: #3ecf63;
+    --color-status-low: #f0c419;
+    --color-status-high: #ff9933;
+    --color-status-danger: #e64960;
 }
 
 svg[data-icon] {

@@ -1,0 +1,22 @@
+{
+    "order": 1,
+    "name": "Claude Code",
+    "popupTitle": "Claude Code · Usage",
+    "accent": "#d97757",
+    "logo": "../../assets/logos/claude.svg",
+    "needs": "Needs Claude Code, signed in",
+    "windows": [
+        {
+            "label": "5-hour window",
+            "percent": 42,
+            "resets": "Resets in 2h 15m"
+        },
+        {
+            "label": "7-day window",
+            "percent": 68,
+            "resets": "Resets in 3d 4h 20m"
+        }
+    ],
+    "details": [],
+    "updated": "Updated · 15:39:27"
+}

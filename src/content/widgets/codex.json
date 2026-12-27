@@ -1,0 +1,22 @@
+{
+    "order": 2,
+    "name": "Codex",
+    "popupTitle": "Codex Usage Widget",
+    "accent": "#4cc9f0",
+    "logo": "../../assets/logos/codex.svg",
+    "needs": "Needs Codex CLI, signed in",
+    "windows": [
+        {
+            "label": "5-hour window",
+            "percent": 57,
+            "resets": "Resets in 1h 48m"
+        },
+        {
+            "label": "7-day window",
+            "percent": 31,
+            "resets": "Resets in 4d 20h 44m"
+        }
+    ],
+    "details": ["Plan · Plus"],
+    "updated": "Updated · 15:39:36"
+}

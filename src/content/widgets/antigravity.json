@@ -1,0 +1,32 @@
+{
+    "order": 5,
+    "name": "Antigravity",
+    "popupTitle": "Antigravity · Usage",
+    "accent": "#34a853",
+    "logo": "../../assets/logos/antigravity.svg",
+    "needs": "Needs Antigravity CLI, signed in",
+    "windows": [
+        {
+            "label": "5-hour window · Gemini",
+            "percent": 36,
+            "resets": "Resets in 1h 22m"
+        },
+        {
+            "label": "Weekly window · Gemini",
+            "percent": 18,
+            "resets": "Resets in 5d 19h 27m"
+        },
+        {
+            "label": "5-hour window · Claude and GPT",
+            "percent": 84,
+            "resets": "Resets in 3h 41m"
+        },
+        {
+            "label": "Weekly window · Claude and GPT",
+            "percent": 62,
+            "resets": "Resets in 5d 20h 3m"
+        }
+    ],
+    "details": [],
+    "updated": "Updated · 15:39:44"
+}

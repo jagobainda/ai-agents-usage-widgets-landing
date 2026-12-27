@@ -1,0 +1,22 @@
+{
+    "order": 4,
+    "name": "Kimi Code",
+    "popupTitle": "Kimi Code · Usage",
+    "accent": "#ffffff",
+    "logo": "../../assets/logos/kimi.svg",
+    "needs": "Needs a membership with Kimi Code",
+    "windows": [
+        {
+            "label": "5-hour window",
+            "percent": 91,
+            "resets": "Resets in 0h 38m"
+        },
+        {
+            "label": "Monthly window",
+            "percent": 54,
+            "resets": "Resets in 9d 8h 20m"
+        }
+    ],
+    "details": [],
+    "updated": "Updated · 15:39:51"
+}

@@ -9,5 +9,5 @@ const { title, description, heading, noindex } = page.data;
 ---
 
 <BaseLayout title={title} description={description} noindex={noindex}>
-    <NotFoundPage heading={heading} description={description} />
+    <NotFoundPage heading={heading.join(" ")} description={description} />
 </BaseLayout>

@@ -1,13 +1,23 @@
 ---
 import IndexPage from "../components/pages/IndexPage.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { softwareJsonLd } from "../lib/seo";
 import { getEntry } from "astro:content";
 
 const page = await getEntry("pages", "index");
 if (!page) throw new Error("Missing pages/index entry — create src/content/pages/index.json");
-const { title, description, heading, noindex } = page.data;
+const { title, description, heading, actions, credits, ogImageAlt, noindex } = page.data;
+if (!credits) throw new Error("pages/index needs credits");
+const [download, repository] = actions;
+const jsonLd = softwareJsonLd({
+    name: heading.join(" "),
+    description,
+    downloadUrl: download.href,
+    repositoryUrl: repository.href,
+    author: { name: credits.label, url: credits.href },
+});
 ---
 
-<BaseLayout title={title} description={description} noindex={noindex}>
-    <IndexPage heading={heading} />
+<BaseLayout title={title} description={description} ogImageAlt={ogImageAlt} noindex={noindex} jsonLd={jsonLd}>
+    <IndexPage heading={heading.join(" ")} />
 </BaseLayout>

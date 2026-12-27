@@ -1,6 +1,15 @@
 {
-    "title": "Page not found",
-    "description": "The page you are looking for does not exist.",
-    "heading": "Page not found",
+    "title": "Page not found | AI Agents Usage Widgets",
+    "description": "There is no page at this address.",
+    "heading": ["404"],
+    "script": "not found",
+    "popupTitle": "AI Agents Usage Widgets",
+    "lead": "Could not fetch this page.",
+    "actions": [
+        {
+            "label": "Back to the home page",
+            "href": "/"
+        }
+    ],
     "noindex": true
 }
