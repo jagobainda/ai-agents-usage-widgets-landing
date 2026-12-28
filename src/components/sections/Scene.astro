@@ -6,7 +6,6 @@ import {
     CROWN_REACH,
     facets,
     mountains,
-    palmCrown,
     palms,
     palmStyles,
     SCENE,
@@ -55,7 +54,7 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
             <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="-300" x2="0" y2="210">
                 <stop offset="0" stop-color="#07001f"></stop>
                 <stop offset=".588" stop-color="#0a0229"></stop>
-                <stop offset=".667" stop-color="#0a0238"></stop>
+                <stop offset=".667" stop-color="#0a0246"></stop>
                 <stop offset=".745" stop-color="#080252"></stop>
                 <stop offset=".794" stop-color="#050470"></stop>
                 <stop offset=".833" stop-color="#080a94"></stop>
@@ -89,8 +88,8 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
             <linearGradient id="left-glow" gradientUnits="userSpaceOnUse" x1="4" y1="105" x2="17" y2="175">
                 <stop offset="0" stop-color="#500a7c" stop-opacity=".5"></stop>
                 <stop offset=".3" stop-color="#7410a4" stop-opacity=".9"></stop>
-                <stop offset=".58" stop-color="#9a18cc"></stop>
-                <stop offset="1" stop-color="#6010c0" stop-opacity="0"></stop>
+                <stop offset=".58" stop-color="#9812c0"></stop>
+                <stop offset="1" stop-color="#7008a8" stop-opacity="0"></stop>
             </linearGradient>
             <radialGradient id="left-glow-fade" gradientUnits="userSpaceOnUse" cx="25" cy="152" r="33">
                 <stop offset="0" stop-color="#9018c8"></stop>
@@ -108,6 +107,17 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                 <stop offset="0" stop-color="#4609ae" stop-opacity=".82"></stop>
                 <stop offset=".45" stop-color="#4008b0" stop-opacity=".8"></stop>
                 <stop offset="1" stop-color="#2c0cb8" stop-opacity="0"></stop>
+            </radialGradient>
+            <radialGradient
+                id="right-dusk"
+                gradientUnits="userSpaceOnUse"
+                cx="0"
+                cy="0"
+                r="1"
+                gradientTransform="translate(595 167) scale(38 32)"
+            >
+                <stop offset="0" stop-color="#3a14dc" stop-opacity=".7"></stop>
+                <stop offset="1" stop-color="#3c14dc" stop-opacity="0"></stop>
             </radialGradient>
             <linearGradient id="shard" gradientUnits="userSpaceOnUse" x1="0" y1="44" x2="0" y2="90">
                 <stop offset="0" stop-color="#16189a" stop-opacity=".85"></stop>
@@ -140,8 +150,8 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                 <rect x="100" y="-80" width="448" height="420" fill="url(#halo-shape)"></rect>
             </mask>
             <linearGradient id="sun-gaps" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="190">
-                <stop offset=".02" stop-color="#ec02ce"></stop>
-                <stop offset=".035" stop-color="#f408d8"></stop>
+                <stop offset=".02" stop-color="#de04c6"></stop>
+                <stop offset=".035" stop-color="#e408ce"></stop>
                 <stop offset=".06" stop-color="#e208c6"></stop>
                 <stop offset=".205" stop-color="#d60cbc"></stop>
                 <stop offset=".22" stop-color="#e407e4"></stop>
@@ -307,11 +317,13 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                     </linearGradient>
                 );
             })}
-            <radialGradient id="palm-crown">
-                {ramp(palmCrown).stops.map(mark => (
-                    <stop {...mark} />
-                ))}
-            </radialGradient>
+            {Object.entries(palmStyles).map(([size, { crown }]) => (
+                <radialGradient id={`crown-${size}`}>
+                    {ramp(crown).stops.map(mark => (
+                        <stop {...mark} />
+                    ))}
+                </radialGradient>
+            ))}
             {palms.map(({ outline }, i) => (
                 <path id={`palm-${i}`} d={outline} />
             ))}
@@ -345,6 +357,7 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
             <path d={facets.leftGlow} fill="url(#left-glow)"></path>
             <path d={facets.leftGlowFade} fill="url(#left-glow-fade)"></path>
             <path d={facets.rightGlow} fill="url(#right-glow)"></path>
+            <ellipse cx="595" cy="167" rx="38" ry="32" fill="url(#right-dusk)"></ellipse>
             <path d={facets.shard} fill="url(#shard)"></path>
             <path d={facets.window} fill="#120e8a"></path>
             <path d={facets.windowEdge} class="facet-edge"></path>
@@ -398,7 +411,7 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
             {ground.map((item, i) => {
                 if (!("line" in item)) {
                     const { size, crown } = palms[item.palm];
-                    const { body, lines, crown: crownOpacity } = palmStyles[size];
+                    const { body, lines } = palmStyles[size];
                     const href = `#palm-${item.palm}`;
                     const tubes = lines.map(({ ink, width, opacity, shift }) => (
                         <use
@@ -417,14 +430,13 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                                 cx={crown[0]}
                                 cy={crown[1]}
                                 r={crown[2] * CROWN_REACH}
-                                fill="url(#palm-crown)"
-                                opacity={crownOpacity}
+                                fill={`url(#crown-${size})`}
                             />
                             {tubes.slice(-3)}
                         </>
                     );
                 }
-                const { side, line, nearer, outline, tone, rowOpacity, railOpacity } = item;
+                const { side, line, nearer, outline, tone, rowOpacity, railOpacity, weight } = item;
                 return (
                     <>
                         <path d={`${polyline(outline)}Z`} fill={`url(#fill-${side}-${tone})`} />
@@ -440,7 +452,7 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                                 </g>
                             </defs>
                             {terrainGlow.map(({ width, opacity }) => (
-                                <use href={`#strip-${i}`} stroke-width={width} opacity={opacity} />
+                                <use href={`#strip-${i}`} stroke-width={round(width * weight)} opacity={opacity} />
                             ))}
                         </g>
                     </>
@@ -525,7 +537,7 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
     }
 
     .stars.bright {
-        stroke: #d8d0ff;
+        stroke: #c0b2ff;
         stroke-width: 1.3;
         opacity: 0.75;
     }

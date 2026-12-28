@@ -25,17 +25,20 @@ through the traced points, follows a floor and a few round hills elsewhere, and 
 in the first frame. A height field cannot fold. The page receives the heights as data and never solves the plate.
 
 Ground is always opaque. New ground comes out behind nearer hills at a fixed far limit, in the dark violet of the
-mountains, and only its lines fade in: ground that faded in as a whole looked like glass. Two of every three rows fade in
-later, because they would crowd together in the distance. The mountains continue below the hills that cover them at
-first, because those hills move away.
+mountains: ground that faded in as a whole looked like glass. Its mesh is there from the start, dimmer in the distance,
+because a crest without lines looked empty. Only two of every three rows fade in later, because they would crowd together far
+away. Lines are thinner beyond the middle distance for the same reason. The mountains continue below the hills that cover
+them at first, because those hills move away.
 
-The front hill never moves, so a trunk that passed over it seemed to slide. It hides every palm that is still behind the
-end of the road. Once the palm stands on the ground before the hill, the hidden part of its trunk shows up within about
-a row. Only the two palms that the first frame already shows over the hill skip this, and only until they leave.
+The front hill never moves, so a trunk that passed over it seemed to slide, and one that faded in over it looked like glass.
+It hides everything that is still behind the end of the road, and no palm crosses it: each palm in `grove` stands far enough
+from the road to be beside the hill when it reaches that point. The palms of the first frame keep their traced place, two of
+them over the hill, and leave after one pass. From then on `grove` alone repeats, so the first lap is the only one that starts
+with the traced palms, and every later lap joins the next without a seam.
 
 Each palm belongs to one depth. It grows from the vanishing point as a flat shape, which keeps its outline, and leaves by
-its side. Its lines thicken more slowly than the shape, so that near palms stay fine. Four more palms than the reference
-has wait beyond the haze, so that both sides always show one, also on a phone.
+its side. Its lines thicken more slowly than the shape, so that near palms stay fine. `grove` has ten palms, four more than the
+reference, so that both sides always show one, also on a phone.
 
 `src/scripts/scene.ts` paints everything that moves in one 2D canvas, from back to front, and the fill of each row hides
 what is behind. A blur per frame was too slow, so the glow is a stack of strokes that adds up to a blurred line. The build

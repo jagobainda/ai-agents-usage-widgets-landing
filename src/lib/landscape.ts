@@ -7,7 +7,6 @@ const NEAREST = 9;
 const FARTHEST = NEAREST + CYCLE - 2;
 const PALM_HAZE = 80;
 const TONE_STEPS = 12;
-const REVEAL = 1.2;
 const PALM_LEAN = 1.5;
 const EDGE = 8;
 
@@ -22,10 +21,13 @@ const toneAt = (depth: number) => 3 - ease((depth - 21.4) / 2.6) - ease((depth -
 
 const lower = (line: Point[], by: number) => line.map(([x, y]): Point => [x, y + by]);
 
-function cut<Station extends { now: number; line: Point[] }>(stations: Station[], depth: number) {
+function cut<Station extends { now: number; fine: boolean; line: Point[] }>(stations: Station[], depth: number) {
     const crossing = stations.findIndex(({ now }) => now <= depth + 0.001);
     const [far, near] = [stations[crossing - 1], stations[crossing]];
-    if (!far || depth - near.now <= 0.001) return crossing;
+    if (!far || depth - near.now <= 0.001) {
+        near.fine = false;
+        return crossing;
+    }
     const share = (1 / depth - 1 / far.now) / (1 / near.now - 1 / far.now);
     const line = far.line.map(([x, y], column): Point => [
         mix(x, near.line[column][0], share),
@@ -53,7 +55,7 @@ function stripsAt({ columns, rows }: Relief, side: number, travelled: number) {
         const outside = line.findIndex(([x]) => x < -EDGE || x > 2 * VANISHING_POINT[0] + EDGE);
         const end = outside < 0 ? columns.length : outside + 1;
         const [back, front] = [line.slice(0, end), nearer.slice(0, end)];
-        const clarity = (1 - 0.6 * distanceAt(now)) * ease((FARTHEST - now) / 3);
+        const clarity = 1 - 0.6 * distanceAt(now);
         return {
             side,
             depth: now,
@@ -63,6 +65,7 @@ function stripsAt({ columns, rows }: Relief, side: number, travelled: number) {
             tone: Math.round(toneAt(now) * TONE_STEPS),
             rowOpacity: clarity * (fine ? clamp((52 - now) / 8) : 1),
             railOpacity: clarity,
+            weight: 1 - 0.25 * ease((now - 26) / 10),
         };
     });
 }
@@ -85,28 +88,25 @@ function plant(reliefs: Relief[]) {
         const [[behind, far], [before, near]] = [crossed[0], crossed.at(-1)!];
         return mix(near, far, (CYCLE - before) / (behind + CYCLE - before));
     };
-    const planted = grove.map(({ palm, x, depth, size = 1 }) => {
-        const { root, depth: traced } = palms[palm];
-        const foot = x === undefined ? unproject(root, traced) : ([x, surfaceAt(x, depth)] as Point);
-        return { palm, depth, foot, root, reach: traced * size, traced: x === undefined };
-    });
+    const planted = [
+        ...palms.map(({ root, depth }, palm) => ({ palm, depth, foot: unproject(root, depth), reach: depth })),
+        ...grove.map(({ palm, x, depth, size = 1 }) => ({
+            palm,
+            depth: depth < PALM_HAZE ? depth + CYCLE : depth,
+            foot: [x, surfaceAt(x, depth)] as Point,
+            reach: palms[palm].depth * size,
+        })),
+    ];
     return (travelled: number) =>
-        planted
-            .map(({ palm, depth, foot, root, reach, traced }) => {
-                const now = wrap(depth - travelled);
-                const [x, y] = project(foot, now);
-                const scale = reach / now;
-                return {
-                    palm,
-                    depth: now - PALM_LEAN,
-                    scale,
-                    x: x - root[0] * scale,
-                    y: y - root[1] * scale,
-                    haze: ease((PALM_HAZE - now) / 22),
-                    cover: traced && travelled < depth - NEAREST ? 0 : ease((now - HORIZON) / REVEAL + 1),
-                };
-            })
-            .filter(({ haze }) => haze > 0);
+        planted.flatMap(({ palm, depth, foot, reach }, i) => {
+            const now = i < palms.length ? depth - travelled : wrap(depth - travelled);
+            const haze = ease((PALM_HAZE - now) / 22);
+            if (now < NEAREST || !haze || travelled < depth - NEAREST - CYCLE) return [];
+            const [x, y] = project(foot, now);
+            const scale = reach / now;
+            const { root } = palms[palm];
+            return [{ palm, depth: now - PALM_LEAN, scale, x: x - root[0] * scale, y: y - root[1] * scale, haze }];
+        });
 }
 
 export function createLandscape(reliefs: Relief[]) {
@@ -211,7 +211,8 @@ export const road = (([topLeft, topRight], [bottomLeft, bottomRight]) =>
 export const roadRows = (travelled: number) =>
     Array.from({ length: ROAD_ROWS }, (_, i) => {
         const row = Math.floor(travelled) + ROAD_ROWS - 5 - i;
-        const y = VANISHING_POINT[1] + 1 / ROW / (NEAREST_ROAD_ROW + row + (ROAD_ROW_SHIFTS[row] ?? 0) - travelled);
+        const y =
+            VANISHING_POINT[1] + 1 / ROW / (NEAREST_ROAD_ROW + row + (ROAD_ROW_SHIFTS[row % CYCLE] ?? 0) - travelled);
         return {
             y,
             from: acrossRoad(y)[0],
