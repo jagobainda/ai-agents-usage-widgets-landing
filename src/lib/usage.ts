@@ -27,7 +27,7 @@ export function tooltipText(name: string, limits: Limit[], elapsed = 0) {
     const [primary] = limits;
     return [
         name,
-        limits.map(({ shortLabel, percent }) => `${shortLabel}: ${percent}%`).join("  ·  "),
+        limits.map(({ shortLabel, percent }) => `${shortLabel}: ${percent}%`.replaceAll(" ", "\u00a0")).join("  ·  "),
         `${primary.shortLabel} reset: ${formatUntil(primary.resetsIn - elapsed)}`,
     ].join("\n");
 }

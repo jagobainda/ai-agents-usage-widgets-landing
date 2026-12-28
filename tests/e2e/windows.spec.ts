@@ -86,6 +86,7 @@ for (const { id, popupTitle, accent, accentHover, labelColor = accent, windows, 
                 close: measure("[data-close]"),
                 cards: measure(".bg-window-card"),
                 tracks: measure(".track"),
+                updated: getComputedStyle(popup.querySelector("[data-updated]")!).fontSize,
                 shadow: getComputedStyle(popup.firstElementChild!).boxShadow,
                 radius: getComputedStyle(popup.firstElementChild!).borderRadius,
             };
@@ -98,6 +99,7 @@ for (const { id, popupTitle, accent, accentHover, labelColor = accent, windows, 
             close: [[339, 1, 42, 36, 1]],
             cards: windows.map((_, i) => [17, cardTop(i), 348, 107, 17]),
             tracks: windows.map((_, i) => [31, cardTop(i) + 53, 320, 10, 31]),
+            updated: "10.6672px",
             shadow: "none",
             radius: "0px",
         });
@@ -276,7 +278,7 @@ test("the tooltip appears after a while with the summary of the product and goes
     await expect(tooltip(page)).toBeHidden();
     await page.clock.runFor(200);
     await expect(tooltip(page)).toBeVisible();
-    expect(await tooltip(page).textContent()).toBe(summary);
+    await expect(tooltip(page)).toHaveText(summary);
     const [box, icon] = [(await tooltip(page).boundingBox())!, (await iconOf(page, claude).boundingBox())!];
     expect(box.height).toBe(64);
     expect(icon.y - box.y - box.height).toBeCloseTo(12, 0);
@@ -300,6 +302,22 @@ test("the tooltip appears after a while with the summary of the product and goes
     await expect(tooltip(page)).toBeVisible();
     await page.mouse.down();
     await expect(tooltip(page)).toBeHidden();
+});
+
+test("the tooltip never separates a period from its percentage", async ({ page }) => {
+    await page.goto("/");
+    await iconOf(page, antigravity).hover();
+    await expect(tooltip(page)).toBeVisible();
+    const lines = await tooltip(page).evaluate(box => {
+        const text = box.firstChild!;
+        return [...text.textContent!.matchAll(/[^·\n]+?:\s\d+%/g)].map(({ 0: part, index }) => {
+            const range = document.createRange();
+            range.setStart(text, index + part.length - part.trimStart().length);
+            range.setEnd(text, index + part.length);
+            return new Set([...range.getClientRects()].map(({ top }) => top)).size;
+        });
+    });
+    expect(lines).toEqual([1, 1, 1, 1]);
 });
 
 test("the right button opens the menu of the product at the pointer", async ({ page }) => {
@@ -403,6 +421,32 @@ test.describe("on a phone", () => {
         await expectOpenWindows(page, [claude]);
         await closeButton(page, claude).tap();
         await expectOpenWindows(page, []);
+    });
+
+    test("windows leave the credits and the road in sight when they fit, and their buttons always", async ({
+        page,
+    }) => {
+        for (const [width, height] of [
+            [390, 844],
+            [360, 740],
+        ]) {
+            await page.setViewportSize({ width, height });
+            await page.goto("/");
+            const credits = (await page.locator(".brief p").last().boundingBox())!;
+            const bar = (await page.locator(".taskbar").boundingBox())!;
+            const room = bar.y - credits.y - credits.height;
+            for (const { id } of widgets) {
+                await openWidget(page, id);
+                const box = await boxOf(page, id);
+                const above = box.y - credits.y - credits.height;
+                const below = bar.y - box.y - box.height;
+                expect(below).toBeGreaterThanOrEqual(8);
+                if (box.height + 8 <= room) expect(above).toBeGreaterThanOrEqual(0);
+                if (box.height < 350) expect(Math.abs(above - below)).toBeLessThan(24);
+                await expect(closeButton(page, id)).toBeInViewport({ ratio: 1 });
+                await closeButton(page, id).tap();
+            }
+        }
     });
 
     test("a long press opens the menu without opening the window", async ({ page }) => {

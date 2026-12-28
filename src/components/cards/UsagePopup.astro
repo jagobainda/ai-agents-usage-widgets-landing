@@ -17,76 +17,88 @@ const { popupTitle, accent, accentHover, labelColor = accent, logo, logoScale, w
 const titleId = `title-${id}`;
 ---
 
-<section
-    class="popup overflow-auto outline-offset-2 outline-ice focus-visible:outline-2"
-    role="dialog"
-    aria-labelledby={titleId}
-    tabindex="-1"
-    hidden={!open}
-    data-window={id}
->
-    <PopupFrame title={popupTitle} titleId={titleId} accent={accent}>
-        <Image
-            slot="logo"
-            class="size-5 object-contain"
-            src={logo}
-            alt=""
-            loading="eager"
-            style={{ scale: logoScale }}
-        />
-        <Fragment slot="buttons">
-            <button class="w-8.5 text-window-muted hover:bg-window-hover" aria-label={labels.refresh} data-refresh>
-                <Icon name="refresh" class="size-4" />
-            </button>
-            <button
-                class="w-10.5 text-(--accent) hover:bg-(--hover)"
-                style={{ "--hover": accentHover }}
-                aria-label={labels.close}
-                data-close
-            >
-                <Icon name="close" class="size-4" />
-            </button>
-        </Fragment>
-        <div class="px-4 pt-2 pb-4 text-[.8333rem] text-window-muted">
-            {windows.map(({ label, percent, resetsIn }) => (
-                <div class="mb-2.5 bg-window-card px-3.5 py-3">
-                    <p class="flex min-h-7.75 items-center justify-between gap-2 px-0.75 font-bold">
-                        <span class="relative top-px text-[.9167rem] leading-tight" style={{ color: labelColor }}>
-                            {label}
-                        </span>
-                        <span class="text-[1.1667rem] leading-tight" style={{ color: statusColor(percent) }}>
-                            {percent}%
-                        </span>
-                    </p>
-                    <div class="track mt-2.5 mb-2 h-2.5 rounded-full bg-window-track">
-                        <div
-                            class="h-full min-w-2.5 rounded-full"
-                            style={{ width: `${percent}%`, background: statusColor(percent) }}
-                        />
+<div class="place">
+    <section
+        class="popup overflow-auto outline-offset-2 outline-ice focus-visible:outline-2"
+        role="dialog"
+        aria-labelledby={titleId}
+        tabindex="-1"
+        hidden={!open}
+        data-window={id}
+    >
+        <PopupFrame title={popupTitle} titleId={titleId} accent={accent}>
+            <Image
+                slot="logo"
+                class="size-5 object-contain"
+                src={logo}
+                alt=""
+                loading="eager"
+                style={{ scale: logoScale }}
+            />
+            <Fragment slot="buttons">
+                <button class="w-8.5 text-window-muted hover:bg-window-hover" aria-label={labels.refresh} data-refresh>
+                    <Icon name="refresh" class="size-4" />
+                </button>
+                <button
+                    class="w-10.5 text-(--accent) hover:bg-(--hover)"
+                    style={{ "--hover": accentHover }}
+                    aria-label={labels.close}
+                    data-close
+                >
+                    <Icon name="close" class="size-4" />
+                </button>
+            </Fragment>
+            <div class="px-4 pt-2 pb-4 text-[.8333rem] text-window-muted">
+                {windows.map(({ label, percent, resetsIn }) => (
+                    <div class="mb-2.5 bg-window-card px-3.5 py-3">
+                        <p class="flex min-h-7.75 items-center justify-between gap-2 px-0.75 font-bold">
+                            <span class="relative top-px text-[.9167rem] leading-tight" style={{ color: labelColor }}>
+                                {label}
+                            </span>
+                            <span class="text-[1.1667rem] leading-tight" style={{ color: statusColor(percent) }}>
+                                {percent}%
+                            </span>
+                        </p>
+                        <div class="track mt-2.5 mb-2 h-2.5 rounded-full bg-window-track">
+                            <div
+                                class="h-full min-w-2.5 rounded-full"
+                                style={{ width: `${percent}%`, background: statusColor(percent) }}
+                            />
+                        </div>
+                        <p class="px-0.75 pt-0.5 leading-5.5" data-resets-in={resetsIn}>
+                            {resetsText(resetsIn)}
+                        </p>
                     </div>
-                    <p class="px-0.75 pt-0.5 leading-5.5" data-resets-in={resetsIn}>
-                        {resetsText(resetsIn)}
-                    </p>
-                </div>
-            ))}
-            {details.map(detail => (
-                <p class="mb-0.5 px-0.75 pt-1 pb-0.5 leading-4.5">{detail}</p>
-            ))}
-            <p class="px-0.75 py-1 text-xs leading-3.5" data-updated>
-                {updatedText(updated)}
-            </p>
-        </div>
-    </PopupFrame>
-</section>
+                ))}
+                {details.map(detail => (
+                    <p class="mb-0.5 px-0.75 pt-1 pb-0.5 leading-4.5">{detail}</p>
+                ))}
+                <p class="px-0.75 pt-1.25 pb-0.75 text-[.6667rem] leading-3.5" data-updated>
+                    {updatedText(updated)}
+                </p>
+            </div>
+        </PopupFrame>
+    </section>
+</div>
 
 <style>
-    .popup {
+    .place {
         position: absolute;
-        bottom: calc(var(--taskbar) + 0.75rem);
-        left: 50%;
-        width: min(23.875rem, 100% - 1rem);
-        max-height: calc(100% - var(--taskbar) - 1.25rem);
-        translate: -50%;
+        inset: 10rem 0.5rem calc(var(--taskbar) + 0.5rem);
+        inset-block-start: calc(anchor(--card bottom, 10rem) + 0.5rem);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        pointer-events: none;
+    }
+
+    .popup {
+        flex-shrink: 0;
+        width: min(23.875rem, 100%);
+        max-height: calc(100dvh - var(--taskbar) - 1rem);
+        margin-block: auto;
+        pointer-events: auto;
     }
 
     .popup[hidden] {
@@ -110,10 +122,16 @@ const titleId = `title-${id}`;
     }
 
     @media (width >= 48rem) {
+        .place {
+            display: contents;
+        }
+
         .popup {
+            position: absolute;
             right: 1.25rem;
-            left: auto;
-            translate: none;
+            bottom: calc(var(--taskbar) + 0.75rem);
+            max-height: calc(100% - var(--taskbar) - 1.25rem);
+            margin-block: 0;
         }
 
         .popup[data-moved] {

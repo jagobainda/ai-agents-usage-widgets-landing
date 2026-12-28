@@ -8,8 +8,8 @@ below. A window grows from 0.9 when it opens and shrinks to 0.93 when it closes.
 
 There are five deliberate differences:
 
-- The window labels and the icon number of OpenCode are `#8f8f8f` and the update time is `#9aa0a8` at 12 px, because the
-  original greys do not reach 4.5:1.
+- The window labels and the icon number of OpenCode are `#8f8f8f` and the update time is `#9aa0a8`, because the original
+  greys do not reach 4.5:1. Every size is the original one: the time is 8 pt, 10.67 px.
 - The cross and the refresh arrow are SVGs drawn for this site: the product uses font glyphs that other systems lack.
 - The buttons act on click instead of on press, so that a press can still be cancelled.
 - A press on an icon always opens its window. The countdowns go down with the real time and the percentages stay.
@@ -17,4 +17,6 @@ There are five deliberate differences:
 
 `src/scripts/windows.ts` keeps the windows in an array whose order is the stacking order; the last visible one is the active
 one. A window dragged by its title bar can leave the screen, except for 96 px that keep it reachable. When the desktop
-changes size, moved windows go back inside completely. Below 48 rem windows are centred and are not dragged.
+changes size, moved windows go back inside completely. Below 48 rem windows are not
+dragged: each one is centred between the card and the taskbar with CSS anchor positioning, and a window that does not fit
+there grows upwards over the card, so that its title bar stays on the screen.
