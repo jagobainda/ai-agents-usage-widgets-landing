@@ -4,11 +4,12 @@ The page is a Windows desktop whose wallpaper copies one reference picture eleme
 with code only: no raster image, video or traced file may be a background, a texture or a layer, and a test enforces it. The
 copy wins over the synthwave style wherever the two disagree.
 
-Every shape in `src/lib/scenery.ts` and `src/lib/terrain.ts` was placed by hand, in the 648 × 321 units of the reference, so
-the numbers are measurements and must not be tidied up. At that ratio and without a taskbar the scene matches the reference.
-Elsewhere it keeps its proportions, rests on the taskbar and gains sky, or loses it on very wide screens. Portrait screens
-crop the sides until the sun fills 85% of the width. The stars of the extra sky come from fixed noise, because a repeated
-star field is easy to notice.
+Every shape in `src/lib/scenery.ts` and `src/lib/terrain.ts` was placed by hand, in the 648 × 321 units of the
+reference, so the numbers are measurements and must not be tidied up. At that ratio and without a taskbar the scene
+matches the reference. Elsewhere it keeps its proportions, rests on the taskbar and gains sky, or loses it on very wide
+screens. Portrait screens crop the sides until the sun fills 85% of the width, and drop the largest palm, of which only
+a leaf tip would show. The stars of the extra sky come from fixed noise, because a repeated star field is easy to
+notice.
 
 The sky, sun, mountains and palms are SVG made at build time. Only the terrain moves. The road and the hills are nets: the
 rails stay still and the rows slide along them towards the viewer. A row ends its cycle exactly where the next one started,

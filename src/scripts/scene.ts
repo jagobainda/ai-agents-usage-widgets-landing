@@ -19,7 +19,6 @@ const patches = terrain.flat().map(patch => ({
     patch,
     ink: inked(context.createLinearGradient(patch.ink[0][0], 0, patch.ink.at(-1)![0], 0), patch.ink),
     clip: patch.clip && new Path2D(patch.clip),
-    halo: patch.halo,
 }));
 const [rowInk, shadeInk] = [roadInk.row, roadInk.shade].map(ink =>
     inked(context.createLinearGradient(0, ink[0][0], 0, ink.at(-1)![0]), ink),
@@ -45,16 +44,14 @@ function draw() {
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.restore();
     context.lineCap = "round";
-    for (const { patch, ink, clip, halo } of patches) {
+    for (const { patch, ink, clip } of patches) {
         context.save();
         if (clip) context.clip(clip);
         for (const { path, opacity } of slidingRows(patch, phase)) {
             const row = new Path2D(path);
-            if (halo) {
-                stroke(row, ink, 4, opacity * 0.12);
-                stroke(row, ink, 2.2, opacity * 0.2);
-            }
-            stroke(row, ink, 0.85, opacity);
+            stroke(row, ink, 2.6, opacity * 0.16);
+            stroke(row, ink, 1.6, opacity * 0.28);
+            stroke(row, ink, 0.7, opacity);
         }
         context.restore();
     }
@@ -63,7 +60,7 @@ function draw() {
     context.lineCap = "butt";
     for (const { path, opacity, width } of roadRows(phase)) {
         const row = new Path2D(path);
-        stroke(row, shadeInk, width * 2.6, opacity * 0.6);
+        stroke(row, shadeInk, width * 2.4, opacity * 0.85);
         stroke(row, rowInk, width, opacity);
     }
     context.restore();
