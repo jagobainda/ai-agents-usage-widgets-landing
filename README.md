@@ -44,7 +44,7 @@ native popovers and their motion is CSS, so the page needs no animation or 3D li
 
 ## Development
 
-Use Node.js 24 with npm.
+Use Node.js 26 with npm.
 
 ```sh
 npm ci
