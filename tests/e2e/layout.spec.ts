@@ -107,7 +107,11 @@ async function expectWholeFrames(page: Page, cards: number) {
                 popup.querySelector("[data-updated]")!,
                 document.querySelector(".taskbar")!,
             ].map(part => part.getBoundingClientRect());
+            const name = document.createRange();
+            name.selectNodeContents(popup.querySelector("[data-titlebar] span")!);
+            const refresh = popup.querySelector("[data-refresh] svg")!.getBoundingClientRect();
             return {
+                nameClear: refresh.left - name.getBoundingClientRect().right >= 8,
                 overflows: content.scrollHeight > content.clientHeight,
                 cut: [frame.top - outer.top, outer.bottom - frame.bottom].map(Math.round),
                 borders: [bar.top - frame.top, bar.left - frame.left, frame.bottom - inner.bottom].map(Math.round),
@@ -115,7 +119,7 @@ async function expectWholeFrames(page: Page, cards: number) {
                 endInSight: last.bottom <= inner.bottom && frame.bottom < taskbar.top,
             };
         }, cards);
-        expect(frame).toEqual({ cut: [0, 0], borders: [1, 1, 1], titlebarGap: 0, endInSight: true });
+        expect(frame).toEqual({ nameClear: true, cut: [0, 0], borders: [1, 1, 1], titlebarGap: 0, endInSight: true });
         await expect.poll(() => content.getAttribute("tabindex")).toBe(overflows ? "0" : null);
         if (overflows) scrolling.push(id);
         await closeButton(page, id).click();

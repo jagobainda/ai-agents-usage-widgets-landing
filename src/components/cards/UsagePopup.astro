@@ -36,11 +36,15 @@ const titleId = `title-${id}`;
                 style={{ scale: logoScale }}
             />
             <Fragment slot="buttons">
-                <button class="w-8.5 text-window-muted hover:bg-window-hover" aria-label={labels.refresh} data-refresh>
+                <button
+                    class="w-[min(2.125rem,11.25cqw)] text-window-muted hover:bg-window-hover"
+                    aria-label={labels.refresh}
+                    data-refresh
+                >
                     <Icon name="refresh" class="size-4" />
                 </button>
                 <button
-                    class="w-10.5 text-(--accent) hover:bg-(--hover)"
+                    class="w-[min(2.625rem,14cqw)] text-(--accent) hover:bg-(--hover)"
                     style={{ "--hover": accentHover }}
                     aria-label={labels.close}
                     data-close

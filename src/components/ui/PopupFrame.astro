@@ -15,10 +15,10 @@ const { title, titleId, accent } = Astro.props;
     <div class="titlebar flex min-h-9 shrink-0 bg-window-bar pl-2.5 select-none" data-titlebar>
         <p
             id={titleId}
-            class="flex flex-1 items-center gap-[.6875rem] text-[.8333rem] leading-tight font-bold break-words"
+            class="flex min-w-0 flex-1 items-center gap-[.6875rem] text-[.8333rem] leading-tight font-bold break-words"
         >
             <slot name="logo" />
-            <span class="relative top-px">{title}</span>
+            <span class="relative top-px min-w-0">{title}</span>
         </p>
         <slot name="buttons" />
     </div>
