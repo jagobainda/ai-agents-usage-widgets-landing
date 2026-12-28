@@ -26,6 +26,7 @@ const sides = terrain.map((patches, side) =>
             to,
             stops: spread(patch.ink),
             clip: patch.clip,
+            halo: patch.halo,
             body: below(patch),
             ridge: ridge(patch),
             rails: railLines(patch),
@@ -51,9 +52,9 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
             <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="-300" x2="0" y2="210">
                 <stop offset="0" stop-color="#07001f"></stop>
                 <stop offset=".588" stop-color="#09012e"></stop>
-                <stop offset=".667" stop-color="#0a013a"></stop>
-                <stop offset=".745" stop-color="#090152"></stop>
-                <stop offset=".794" stop-color="#07036a"></stop>
+                <stop offset=".667" stop-color="#0a0146"></stop>
+                <stop offset=".745" stop-color="#0a0262"></stop>
+                <stop offset=".794" stop-color="#060376"></stop>
                 <stop offset=".833" stop-color="#080a96"></stop>
                 <stop offset=".873" stop-color="#0a1cbe"></stop>
                 <stop offset=".912" stop-color="#0b30dc"></stop>
@@ -96,9 +97,10 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                 <stop offset=".45" stop-color="#3c08b0" stop-opacity=".75"></stop>
                 <stop offset="1" stop-color="#2410d8" stop-opacity="0"></stop>
             </linearGradient>
-            <linearGradient id="shard" gradientUnits="userSpaceOnUse" x1="0" y1="44" x2="0" y2="92">
-                <stop offset="0" stop-color="#1c1e9c" stop-opacity=".8"></stop>
-                <stop offset="1" stop-color="#0a16b0"></stop>
+            <linearGradient id="shard" gradientUnits="userSpaceOnUse" x1="0" y1="44" x2="0" y2="90">
+                <stop offset="0" stop-color="#16189a" stop-opacity=".85"></stop>
+                <stop offset="0.45" stop-color="#0a129c" stop-opacity=".9"></stop>
+                <stop offset="1" stop-color="#080c94" stop-opacity="0"></stop>
             </linearGradient>
             <linearGradient id="halo-colour" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
                 <stop offset="0" stop-color="#f400b4"></stop>
@@ -121,17 +123,27 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
             <mask id="halo" maskUnits="userSpaceOnUse" x="100" y="-80" width="448" height="420">
                 <rect x="100" y="-80" width="448" height="420" fill="url(#halo-shape)"></rect>
             </mask>
-            <linearGradient id="sun-gaps" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="206">
-                <stop offset="0" stop-color="#e808cc"></stop>
-                <stop offset=".1" stop-color="#e208d8"></stop>
-                <stop offset=".2" stop-color="#d806e8"></stop>
-                <stop offset=".35" stop-color="#c012ee"></stop>
-                <stop offset=".45" stop-color="#ae14fa"></stop>
-                <stop offset=".57" stop-color="#8840fc"></stop>
-                <stop offset=".65" stop-color="#7a40f4"></stop>
-                <stop offset=".76" stop-color="#5264f2"></stop>
-                <stop offset=".84" stop-color="#4478f8"></stop>
-                <stop offset="1" stop-color="#6a70f0"></stop>
+            <linearGradient id="sun-gaps" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="190">
+                <stop offset=".02" stop-color="#ec02ce"></stop>
+                <stop offset=".035" stop-color="#f408d8"></stop>
+                <stop offset=".06" stop-color="#e208c6"></stop>
+                <stop offset=".205" stop-color="#d60cbc"></stop>
+                <stop offset=".22" stop-color="#e407e4"></stop>
+                <stop offset=".245" stop-color="#f404f0"></stop>
+                <stop offset=".26" stop-color="#d808cc"></stop>
+                <stop offset=".275" stop-color="#cc08bc"></stop>
+                <stop offset=".42" stop-color="#b60ed8"></stop>
+                <stop offset=".45" stop-color="#c60cf8"></stop>
+                <stop offset=".48" stop-color="#c20cfa"></stop>
+                <stop offset=".51" stop-color="#b816d4"></stop>
+                <stop offset=".65" stop-color="#9628ee"></stop>
+                <stop offset=".67" stop-color="#9434fe"></stop>
+                <stop offset=".7" stop-color="#8840fc"></stop>
+                <stop offset=".745" stop-color="#7e3cf0"></stop>
+                <stop offset=".87" stop-color="#5a62ee"></stop>
+                <stop offset=".89" stop-color="#546afa"></stop>
+                <stop offset=".93" stop-color="#4c7afe"></stop>
+                <stop offset=".983" stop-color="#5276f8"></stop>
             </linearGradient>
             <linearGradient id="sun-face" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
                 <stop offset="0" stop-color="#ffa30c"></stop>
@@ -146,10 +158,29 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                 <stop offset=".7" stop-color="#ff70ca"></stop>
                 <stop offset=".73" stop-color="#fc60e6"></stop>
                 <stop offset=".77" stop-color="#fc5cf8"></stop>
-                <stop offset=".83" stop-color="#de62fc"></stop>
-                <stop offset=".88" stop-color="#e060ff"></stop>
+                <stop offset=".83" stop-color="#e452f6"></stop>
+                <stop offset=".88" stop-color="#ea62ff"></stop>
                 <stop offset=".95" stop-color="#b06cfe"></stop>
                 <stop offset="1" stop-color="#bc5cff"></stop>
+            </linearGradient>
+            <radialGradient id="gap-shape" gradientUnits="userSpaceOnUse" cx={sunX} cy={sunY} r="156">
+                <stop offset=".8" stop-color="#fff"></stop>
+                <stop offset=".87" stop-color="#aaa"></stop>
+                <stop offset=".905" stop-color="#808080"></stop>
+                <stop offset=".936" stop-color="#404040"></stop>
+                <stop offset=".975" stop-color="#000"></stop>
+            </radialGradient>
+            <mask id="gaps" maskUnits="userSpaceOnUse" x="160" y="85" width="328" height="135">
+                <rect x="160" y="85" width="328" height="135" fill="url(#gap-shape)"></rect>
+            </mask>
+            <linearGradient id="band-edge" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="190">
+                <stop offset="0" stop-color="#ff70a0"></stop>
+                <stop offset=".2" stop-color="#ff7ca4"></stop>
+                <stop offset=".3" stop-color="#ff80b4"></stop>
+                <stop offset=".4" stop-color="#ff7ae8"></stop>
+                <stop offset=".52" stop-color="#ff68fc"></stop>
+                <stop offset=".75" stop-color="#ee6cff" stop-opacity=".7"></stop>
+                <stop offset="1" stop-color="#c878ff" stop-opacity=".4"></stop>
             </linearGradient>
             <clipPath id="sun-bands">
                 {sun.bands.map(([top, bottom]) => (
@@ -187,9 +218,9 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                 <stop offset="1" stop-color="#b018d0" stop-opacity=".3"></stop>
             </linearGradient>
             <linearGradient id="mountain-ink" gradientUnits="userSpaceOnUse" x1="0" y1="130" x2="0" y2="256">
-                <stop offset="0" stop-color="#c248e0"></stop>
-                <stop offset=".5" stop-color="#cc34dc"></stop>
-                <stop offset="1" stop-color="#d834e4"></stop>
+                <stop offset="0" stop-color="#c44cec"></stop>
+                <stop offset="0.5" stop-color="#ce44ec"></stop>
+                <stop offset="1" stop-color="#dc44f0"></stop>
             </linearGradient>
             <linearGradient id="valley-0" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="210" y2="262">
                 <stop offset="0" stop-color="#26004c"></stop>
@@ -208,13 +239,15 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                 <stop offset="1" stop-color="#1a50c8"></stop>
             </linearGradient>
             <linearGradient id="far-0" gradientUnits="userSpaceOnUse" x1="95" y1="0" x2="240" y2="0">
-                <stop offset="0" stop-color="#1408a0"></stop>
-                <stop offset=".5" stop-color="#0c10b0"></stop>
+                <stop offset="0" stop-color="#14089a"></stop>
+                <stop offset=".5" stop-color="#08048c"></stop>
+                <stop offset=".75" stop-color="#0a1ca4"></stop>
                 <stop offset="1" stop-color="#1060d0"></stop>
             </linearGradient>
             <linearGradient id="far-1" gradientUnits="userSpaceOnUse" x1="545" y1="0" x2="406" y2="0">
-                <stop offset="0" stop-color="#1408a0"></stop>
-                <stop offset=".5" stop-color="#0c10b0"></stop>
+                <stop offset="0" stop-color="#14089a"></stop>
+                <stop offset=".5" stop-color="#08048c"></stop>
+                <stop offset=".75" stop-color="#0a1ca4"></stop>
                 <stop offset="1" stop-color="#1060d0"></stop>
             </linearGradient>
             <linearGradient id="mound-0" gradientUnits="userSpaceOnUse" x1="0" y1="280" x2="165" y2="280">
@@ -278,6 +311,18 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                     )}
                 </>
             ))}
+            <linearGradient id="crest-0" gradientUnits="userSpaceOnUse" x1="65" y1="0" x2="240" y2="0">
+                <stop offset="0" stop-color="#6a70ff" stop-opacity="0"></stop>
+                <stop offset=".25" stop-color="#5c90ff"></stop>
+                <stop offset=".55" stop-color="#80b4ff"></stop>
+                <stop offset="1" stop-color="#5ad4ff"></stop>
+            </linearGradient>
+            <linearGradient id="crest-1" gradientUnits="userSpaceOnUse" x1="585" y1="0" x2="410" y2="0">
+                <stop offset="0" stop-color="#6a80ff" stop-opacity="0"></stop>
+                <stop offset=".25" stop-color="#5c9cff"></stop>
+                <stop offset=".5" stop-color="#5cc8ff"></stop>
+                <stop offset="1" stop-color="#58e4ff"></stop>
+            </linearGradient>
             <filter id="soft" filterUnits="userSpaceOnUse" x="170" y="-10" width="308" height="230">
                 <feGaussianBlur stdDeviation="2.2 9"></feGaussianBlur>
             </filter>
@@ -318,14 +363,14 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
 
         <g>
             <rect x="100" y="-80" width="448" height="300" fill="url(#halo-colour)" mask="url(#halo)"></rect>
+            <rect x="160" y="85" width="328" height="135" fill="url(#sun-gaps)" mask="url(#gaps)"></rect>
             <g clip-path="url(#sun-disc)">
-                <rect x="170" y="-10" width="308" height="230" fill="url(#sun-gaps)"></rect>
                 <g clip-path="url(#sun-bands)">
                     <rect x="170" y="-10" width="308" height="230" fill="url(#sun-face)"></rect>
                     <path d={sun.streaks} class="streaks" filter="url(#soft)"></path>
                 </g>
                 {sun.bands.map(([top, bottom]) => (
-                    <path d={`M170 ${top + 0.5}h308M170 ${bottom - 0.5}h308`} class="band-edge" />
+                    <path d={`M170 ${top + 0.6}h308M170 ${bottom - 0.6}h308`} class="band-edge" />
                 ))}
             </g>
         </g>
@@ -344,7 +389,7 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
         {["far", "valley", "mound"].map((layer, depth) => (
             <g class={layer}>
                 {sides.map((patches, side) => {
-                    const { id, clip, body, ridge, rails, rows } = patches[depth];
+                    const { id, clip, halo, body, ridge, rails, rows } = patches[depth];
                     return (
                         <>
                             <path d={body} fill={`url(#${layer}-${side})`} />
@@ -352,12 +397,15 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                                 class="mesh"
                                 stroke={`url(#${id})`}
                                 clip-path={clip && `url(#${id}-clip)`}
-                                filter="url(#glow)"
+                                filter={halo ? "url(#glow)" : undefined}
                             >
-                                <path d={rails} />
+                                <path d={rails} class="rails" />
                                 <path d={ridge} class="ridge" />
                                 <path d={rows} class="rows" />
                             </g>
+                            {layer !== "mound" && (
+                                <path d={ridge} stroke={`url(#crest-${side})`} class="crest" filter="url(#glow)" />
+                            )}
                         </>
                     );
                 })}
@@ -380,15 +428,38 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
     <canvas class="terrain absolute inset-x-0 bottom-0 w-full"></canvas>
     <svg class="view palms" viewBox={viewBox}>
         <defs>
-            <linearGradient id="palm-body" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#4400a8" stop-opacity=".45"></stop>
-                <stop offset=".45" stop-color="#3400a0" stop-opacity=".6"></stop>
-                <stop offset="1" stop-color="#22008c" stop-opacity=".95"></stop>
+            <linearGradient id="verge-0" gradientUnits="userSpaceOnUse" x1="125" y1="0" x2="244" y2="0">
+                <stop offset="0" stop-color="#4c5cf4" stop-opacity="0"></stop>
+                <stop offset=".3" stop-color="#3c84f0" stop-opacity=".6"></stop>
+                <stop offset=".65" stop-color="#38a8f0" stop-opacity=".85"></stop>
+                <stop offset="1" stop-color="#40dcff"></stop>
+            </linearGradient>
+            <linearGradient id="verge-1" gradientUnits="userSpaceOnUse" x1="523" y1="0" x2="404" y2="0">
+                <stop offset="0" stop-color="#4c5cf4" stop-opacity="0"></stop>
+                <stop offset=".3" stop-color="#3c84f0" stop-opacity=".6"></stop>
+                <stop offset=".65" stop-color="#38b0f0" stop-opacity=".85"></stop>
+                <stop offset="1" stop-color="#40e4ff"></stop>
+            </linearGradient>
+            <filter id="verge" filterUnits="userSpaceOnUse" x="90" y="220" width="468" height="100">
+                <feGaussianBlur stdDeviation="3.8"></feGaussianBlur>
+            </filter>
+            <clipPath id="ground">
+                {sides.map(patches => (
+                    <path d={patches[0].body} />
+                ))}
+                <path d="M243 256H405V400H243Z"></path>
+            </clipPath>
+            <linearGradient id="palm-body" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#4000ac" stop-opacity=".5"></stop>
+                <stop offset=".4" stop-color="#3a04b8" stop-opacity=".7"></stop>
+                <stop offset=".56" stop-color="#2c00a4"></stop>
+                <stop offset="1" stop-color="#1c0084"></stop>
             </linearGradient>
             <radialGradient id="palm-crown">
                 <stop offset="0" stop-color="#10047c"></stop>
-                <stop offset=".5" stop-color="#140484"></stop>
-                <stop offset="1" stop-color="#1c0088" stop-opacity="0"></stop>
+                <stop offset=".35" stop-color="#12047e" stop-opacity=".95"></stop>
+                <stop offset=".65" stop-color="#1c0488" stop-opacity=".6"></stop>
+                <stop offset="1" stop-color="#2400a0" stop-opacity="0"></stop>
             </radialGradient>
             <filter
                 id="aura"
@@ -399,12 +470,33 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                 height="290"
                 color-interpolation-filters="sRGB"
             >
-                <feGaussianBlur stdDeviation="2.1"></feGaussianBlur>
+                <feGaussianBlur stdDeviation="3"></feGaussianBlur>
+            </filter>
+            <filter
+                id="blush"
+                filterUnits="userSpaceOnUse"
+                x="-40"
+                y="20"
+                width="728"
+                height="290"
+                color-interpolation-filters="sRGB"
+            >
+                <feGaussianBlur stdDeviation="1"></feGaussianBlur>
             </filter>
             {palms.map(({ outline }, i) => (
                 <path id={`palm-${i}`} d={outline} />
             ))}
         </defs>
+        <g clip-path="url(#ground)">
+            {sides.map((patches, side) => (
+                <path
+                    d={patches[0].edge + patches[1].edge}
+                    stroke={`url(#verge-${side})`}
+                    class="verge"
+                    filter="url(#verge)"
+                />
+            ))}
+        </g>
         <path d={roadLanes} class="lanes" clip-path="url(#road-clip)"></path>
         {sides.map(patches => {
             const { id, edge } = patches[2];
@@ -412,9 +504,10 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
         })}
         {palms.map(({ size, crown: [x, y, radius] }, i) => (
             <g class={size}>
-                <use href={`#palm-${i}`} fill="url(#palm-body)" />
+                <use href={`#palm-${i}`} class="body" />
                 <use href={`#palm-${i}`} class="aura" filter="url(#aura)" />
-                <circle cx={x} cy={y} r={radius * (size === "small" ? 1 : 1.6)} fill="url(#palm-crown)" />
+                <use href={`#palm-${i}`} class="blush" filter="url(#blush)" />
+                <circle cx={x} cy={y} r={radius * 1.45} fill="url(#palm-crown)" />
                 <use href={`#palm-${i}`} class="cold" />
                 <use href={`#palm-${i}`} class="warm" />
                 <use href={`#palm-${i}`} class="neon" />
@@ -458,13 +551,13 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
     .facet {
         stroke: url(#facet-ink);
         stroke-width: 0.8;
-        opacity: 0.7;
+        opacity: 0.55;
     }
 
     .facet-edge {
         stroke: #3a34b4;
         stroke-width: 0.8;
-        opacity: 0.7;
+        opacity: 0.55;
     }
 
     .stars {
@@ -480,9 +573,9 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
     }
 
     .band-edge {
-        stroke: #ff8ad0;
-        stroke-width: 0.9;
-        opacity: 0.35;
+        stroke: url(#band-edge);
+        stroke-width: 1.2;
+        opacity: 0.9;
     }
 
     .streaks {
@@ -493,7 +586,7 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
 
     .mountain {
         stroke: url(#mountain-ink);
-        stroke-width: 0.85;
+        stroke-width: 0.8;
     }
 
     .mountain > path {
@@ -501,16 +594,40 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
     }
 
     .mountain .ridge {
-        stroke: #a834dc;
+        stroke: #b440e4;
         stroke-width: 0.9;
     }
 
-    .mountain:is(.low, .right, .front) .ridge {
-        opacity: 0.45;
+    .mountain:is(.low, .right) .ridge {
+        opacity: 0.6;
+    }
+
+    .mountain.front .ridge {
+        stroke: #e84cec;
+        stroke-width: 1.1;
     }
 
     .mesh {
         stroke-width: 0.85;
+    }
+
+    .far .rails {
+        opacity: 0.5;
+    }
+
+    .crest {
+        stroke-width: 1;
+        opacity: 0.6;
+    }
+
+    .valley .crest {
+        stroke-width: 1.5;
+        opacity: 0.9;
+    }
+
+    .verge {
+        stroke-width: 12;
+        opacity: 0.8;
     }
 
     .kerb {
@@ -535,10 +652,26 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
         display: none;
     }
 
+    .body {
+        fill: url(#palm-body);
+    }
+
+    .small .body {
+        fill: #2600a0;
+        fill-opacity: 0.88;
+    }
+
     .aura {
-        stroke: #6414f4;
-        stroke-width: 5.4;
-        opacity: 0.9;
+        stroke: #4c18ff;
+        stroke-width: 8;
+        opacity: 0.8;
+    }
+
+    .blush {
+        stroke: #b414f4;
+        stroke-width: 3.4;
+        opacity: 0.72;
+        translate: 0.8px 0.5px;
     }
 
     .cold {
@@ -552,8 +685,8 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
     }
 
     .neon {
-        stroke: #b4c8ff;
-        stroke-width: 0.7;
+        stroke: #b4d8ff;
+        stroke-width: 0.85;
     }
 
     .large {
@@ -585,12 +718,22 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
     }
 
     .small circle {
-        fill: #2210a4;
-        fill-opacity: 0.85;
+        opacity: 0.6;
+    }
+
+    .medium .blush {
+        stroke: #8c20ff;
+        opacity: 0.45;
     }
 
     .small .aura {
-        stroke-width: 2.5;
+        stroke-width: 3;
+        opacity: 0.7;
+    }
+
+    .small .blush {
+        stroke: #4c10d8;
+        stroke-width: 1.6;
         opacity: 0.7;
     }
 
