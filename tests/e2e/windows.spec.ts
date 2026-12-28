@@ -3,6 +3,7 @@ import shell from "../../src/content/desktop/shell.json" with { type: "json" };
 import {
     boxOf,
     closeButton,
+    contentOf,
     expectOpenWindows,
     expectSettled,
     iconOf,
@@ -32,6 +33,12 @@ async function dragWindow(page: Page, id: string, byX: number, byY: number, from
     await page.mouse.move(x + from + byX / 2, y + 18 + byY / 2);
     await page.mouse.move(x + from + byX, y + 18 + byY);
     await page.mouse.up();
+}
+
+async function touchscreen(page: Page) {
+    const session = await page.context().newCDPSession(page);
+    return (type: "touchStart" | "touchMove" | "touchEnd", touchPoints: { x: number; y: number }[]) =>
+        session.send("Input.dispatchTouchEvent", { type, touchPoints });
 }
 
 async function expectAt(page: Page, id: string, x: number, y: number) {
@@ -213,6 +220,36 @@ test("the buttons of the title bar do not drag the window", async ({ page }) => 
     const { x, y } = await boxOf(page, claude);
     await dragWindow(page, claude, -80, -80, 320);
     await expectAt(page, claude, x, y);
+});
+
+test("a window without room scrolls its content with the wheel and the keyboard", async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto("/");
+    await openWidget(page, antigravity);
+    await dragWindow(page, antigravity, -200, 4);
+    const content = contentOf(page, antigravity);
+    const { x, y, width, height } = await boxOf(page, antigravity);
+    const scrolled = () => content.evaluate(content => content.scrollTop);
+    const end = await content.evaluate(content => content.scrollHeight - content.clientHeight);
+    expect(end).toBeGreaterThan(100);
+
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.wheel(0, 3000);
+    await expect.poll(scrolled).toBe(end);
+    await page.mouse.wheel(0, -3000);
+    await expect.poll(scrolled).toBe(0);
+
+    await closeButton(page, antigravity).focus();
+    await page.keyboard.press("Tab");
+    await expect(content).toBeFocused();
+    await expect(content).toHaveAccessibleName(widgets[4].popupTitle);
+    await expect(content).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("End");
+    await expect.poll(scrolled).toBe(end);
+    await page.keyboard.press("Home");
+    await expect.poll(scrolled).toBe(0);
+    await expectAt(page, antigravity, x, y);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
 test("a moved window goes back inside when the screen shrinks, and to its corner when it opens again", async ({
@@ -456,12 +493,32 @@ test.describe("on a phone", () => {
         }
     });
 
+    test("a finger scrolls the content of a window without room and leaves the window where it is", async ({
+        page,
+    }) => {
+        for (const [width, height] of [
+            [320, 568],
+            [844, 390],
+        ]) {
+            await page.setViewportSize({ width, height });
+            await page.goto("/");
+            await openWidget(page, antigravity);
+            const box = await boxOf(page, antigravity);
+            const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+            const touch = await touchscreen(page);
+            await touch("touchStart", [{ x, y }]);
+            for (let moved = 8; moved <= 80; moved += 8) await touch("touchMove", [{ x, y: y - moved }]);
+            await touch("touchEnd", []);
+            const scrolled = () => contentOf(page, antigravity).evaluate(content => content.scrollTop);
+            await expect.poll(scrolled).toBeGreaterThan(40);
+            await expectAt(page, antigravity, box.x, box.y);
+        }
+    });
+
     test("a long press opens the menu without opening the window", async ({ page }) => {
         await page.goto("/");
         const { x, y, width, height } = (await iconOf(page, codex).boundingBox())!;
-        const session = await page.context().newCDPSession(page);
-        const touch = (type: "touchStart" | "touchEnd", touchPoints: { x: number; y: number }[]) =>
-            session.send("Input.dispatchTouchEvent", { type, touchPoints });
+        const touch = await touchscreen(page);
         await touch("touchStart", [{ x: x + width / 2, y: y + height / 2 }]);
         await expect(page.getByRole("menu")).toBeVisible();
         await touch("touchEnd", []);

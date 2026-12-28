@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import notFound from "../../src/content/pages/404.json" with { type: "json" };
 import home from "../../src/content/pages/index.json" with { type: "json" };
-import { boxOf, closeButton, openWidget, widgets, windowOf } from "./content";
+import { boxOf, closeButton, contentOf, openWidget, widgets, windowOf } from "./content";
 import { auditLayout, openAtRest, setTextSize, SINGLE_VIEW_SIZES, titleInk } from "./layout";
 
 const SCROLLING_SIZES = [
@@ -84,9 +84,43 @@ async function expectEveryWindowInside(page: Page) {
             await popup.getByText(label, { exact: true }).scrollIntoViewIfNeeded();
             await expect(popup.getByText(label, { exact: true })).toBeInViewport({ ratio: 0.99 });
         }
-        expect(await popup.evaluate(popup => popup.scrollWidth - popup.clientWidth)).toBe(0);
+        expect(await contentOf(page, id).evaluate(content => content.scrollWidth - content.clientWidth)).toBe(0);
         await closeButton(page, id).click();
     }
+}
+
+async function expectWholeFrames(page: Page, cards: number) {
+    const scrolling = [];
+    for (const { id } of widgets) {
+        await openWidget(page, id);
+        const content = contentOf(page, id);
+        const { overflows, ...frame } = await content.evaluate((content, cards) => {
+            const all = content.getElementsByClassName("bg-window-card");
+            while (all.length < cards) all[0].after(all[0].cloneNode(true));
+            content.scrollTop = content.scrollHeight;
+            const popup = content.closest("[data-window]")!;
+            const [outer, frame, bar, inner, last, taskbar] = [
+                popup,
+                popup.firstElementChild!,
+                popup.querySelector("[data-titlebar]")!,
+                content,
+                popup.querySelector("[data-updated]")!,
+                document.querySelector(".taskbar")!,
+            ].map(part => part.getBoundingClientRect());
+            return {
+                overflows: content.scrollHeight > content.clientHeight,
+                cut: [frame.top - outer.top, outer.bottom - frame.bottom].map(Math.round),
+                borders: [bar.top - frame.top, bar.left - frame.left, frame.bottom - inner.bottom].map(Math.round),
+                titlebarGap: Math.round(inner.top - bar.bottom),
+                endInSight: last.bottom <= inner.bottom && frame.bottom < taskbar.top,
+            };
+        }, cards);
+        expect(frame).toEqual({ cut: [0, 0], borders: [1, 1, 1], titlebarGap: 0, endInSight: true });
+        await expect.poll(() => content.getAttribute("tabindex")).toBe(overflows ? "0" : null);
+        if (overflows) scrolling.push(id);
+        await closeButton(page, id).click();
+    }
+    return scrolling;
 }
 
 async function expectPanelsInside(page: Page) {
@@ -160,13 +194,29 @@ for (const [width, height] of LARGE_TEXT_SIZES) {
         const scroll = await expectCleanLayout(page, homeTexts);
         await expectCleanTitle(page);
         await expectScrollsTo(page, scroll);
-        const first = windowOf(page, widgets[0].id);
-        expect(await first.evaluate(popup => popup.scrollHeight - popup.clientHeight)).toBe(0);
+        const first = contentOf(page, widgets[0].id);
+        expect(await first.evaluate(content => content.scrollHeight - content.clientHeight)).toBe(0);
         await expectEveryWindowInside(page);
         await expectPanelsInside(page);
         await openAtRest(page, "/this-page-does-not-exist");
         const notFoundScroll = await expectCleanLayout(page, notFoundTexts);
         await expectCleanTitle(page);
         await expectScrollsTo(page, notFoundScroll);
+    });
+}
+
+for (const { name, size, cards = 0, text = 16, scrolls } of [
+    { name: "in a common screen", size: [1440, 900], scrolls: false },
+    { name: "with five cards in a low screen", size: [1280, 720], cards: 5, scrolls: true },
+    { name: "in the smallest phone", size: [320, 568], scrolls: true },
+    { name: "in a phone on its side", size: [844, 390], scrolls: true },
+    { name: "with large text", size: [1440, 900], text: 32, scrolls: true },
+    { name: "with large text in a phone", size: [390, 844], text: 32, scrolls: true },
+]) {
+    test(`every window keeps its whole frame ${name}`, async ({ page }) => {
+        await page.setViewportSize({ width: size[0], height: size[1] });
+        await setTextSize(page, text);
+        await openAtRest(page, "/");
+        expect((await expectWholeFrames(page, cards)).length > 0).toBe(scrolls);
     });
 }

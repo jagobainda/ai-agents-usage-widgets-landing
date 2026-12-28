@@ -19,4 +19,6 @@ There are five deliberate differences:
 one. A window dragged by its title bar can leave the screen, except for 96 px that keep it reachable. When the desktop
 changes size, moved windows go back inside completely. Below 48 rem windows are not
 dragged: each one is centred between the card and the taskbar with CSS anchor positioning, and a window that does not fit
-there grows upwards over the card, so that its title bar stays on the screen.
+there grows upwards over the card, so that its title bar stays on the screen. At any size, a window taller than the screen keeps
+its frame and its title bar whole and scrolls only the content, which becomes a tab stop with the name of the window while it
+overflows. The content keeps its width when the scrollbar appears, so the cards never move.

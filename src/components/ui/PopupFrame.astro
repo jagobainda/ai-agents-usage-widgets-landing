@@ -9,10 +9,10 @@ const { title, titleId, accent } = Astro.props;
 ---
 
 <div
-    class="border border-(--accent) bg-window font-windows font-normal text-window-text"
+    class="flex min-h-0 flex-col border border-(--accent) bg-window font-windows font-normal text-window-text"
     style={{ "--accent": accent }}
 >
-    <div class="titlebar sticky top-0 z-1 flex min-h-9 bg-window-bar pl-2.5 select-none" data-titlebar>
+    <div class="titlebar flex min-h-9 shrink-0 bg-window-bar pl-2.5 select-none" data-titlebar>
         <p
             id={titleId}
             class="flex flex-1 items-center gap-[.6875rem] text-[.8333rem] leading-tight font-bold break-words"

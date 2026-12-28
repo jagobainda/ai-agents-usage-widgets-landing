@@ -86,6 +86,11 @@ export function quit(id: string) {
     iconOf(id).hidden = true;
 }
 
+function allowKeyboardScroll(content: Element) {
+    if (content.scrollHeight > content.clientHeight) content.setAttribute("tabindex", "0");
+    else content.removeAttribute("tabindex");
+}
+
 const refreshAll = () => icons.forEach(({ dataset }) => refresh(dataset.tray!));
 
 for (const popup of windows) {
@@ -104,6 +109,10 @@ document.addEventListener(
     },
     true,
 );
+for (const content of desktop.querySelectorAll("[data-content]")) {
+    const observer = new ResizeObserver(() => allowKeyboardScroll(content));
+    [content, content.firstElementChild!].forEach(box => observer.observe(box));
+}
 new ResizeObserver(() => windows.forEach(keepInside)).observe(desktop);
 setInterval(refreshAll, REFRESH_INTERVAL);
 refreshAll();

@@ -25,6 +25,7 @@ export const widgets = readdirSync(folder)
     .sort((a, b) => a.order - b.order);
 
 export const windowOf = (page: Page, id: string) => page.locator(`[data-window="${id}"]`);
+export const contentOf = (page: Page, id: string) => windowOf(page, id).locator("[data-content]");
 export const iconOf = (page: Page, id: string) => page.locator(`[data-tray="${id}"]`);
 export const closeButton = (page: Page, id: string) =>
     windowOf(page, id).getByRole("button", { name: shell.window.close });

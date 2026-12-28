@@ -19,7 +19,7 @@ const titleId = `title-${id}`;
 
 <div class="place">
     <section
-        class="popup overflow-auto outline-offset-2 outline-ice focus-visible:outline-2"
+        class="popup @container flex flex-col outline-offset-2 outline-ice focus-visible:outline-2"
         role="dialog"
         aria-labelledby={titleId}
         tabindex="-1"
@@ -48,34 +48,44 @@ const titleId = `title-${id}`;
                     <Icon name="close" class="size-4" />
                 </button>
             </Fragment>
-            <div class="px-4 pt-2 pb-4 text-[.8333rem] text-window-muted">
-                {windows.map(({ label, percent, resetsIn }) => (
-                    <div class="mb-2.5 bg-window-card px-3.5 py-3">
-                        <p class="flex min-h-7.75 items-center justify-between gap-2 px-0.75 font-bold">
-                            <span class="relative top-px text-[.9167rem] leading-tight" style={{ color: labelColor }}>
-                                {label}
-                            </span>
-                            <span class="text-[1.1667rem] leading-tight" style={{ color: statusColor(percent) }}>
-                                {percent}%
-                            </span>
-                        </p>
-                        <div class="track mt-2.5 mb-2 h-2.5 rounded-full bg-window-track">
-                            <div
-                                class="h-full min-w-2.5 rounded-full"
-                                style={{ width: `${percent}%`, background: statusColor(percent) }}
-                            />
+            <div
+                class="overflow-x-hidden overflow-y-auto pl-4 text-[.8333rem] text-window-muted -outline-offset-2 outline-ice focus-visible:outline-2"
+                role="group"
+                aria-labelledby={titleId}
+                data-content
+            >
+                <div class="w-[calc(100cqw-2rem-2px)] pt-2 pb-4">
+                    {windows.map(({ label, percent, resetsIn }) => (
+                        <div class="mb-2.5 bg-window-card px-3.5 py-3">
+                            <p class="flex min-h-7.75 items-center justify-between gap-2 px-0.75 font-bold">
+                                <span
+                                    class="relative top-px text-[.9167rem] leading-tight"
+                                    style={{ color: labelColor }}
+                                >
+                                    {label}
+                                </span>
+                                <span class="text-[1.1667rem] leading-tight" style={{ color: statusColor(percent) }}>
+                                    {percent}%
+                                </span>
+                            </p>
+                            <div class="track mt-2.5 mb-2 h-2.5 rounded-full bg-window-track">
+                                <div
+                                    class="h-full min-w-2.5 rounded-full"
+                                    style={{ width: `${percent}%`, background: statusColor(percent) }}
+                                />
+                            </div>
+                            <p class="px-0.75 pt-0.5 leading-5.5" data-resets-in={resetsIn}>
+                                {resetsText(resetsIn)}
+                            </p>
                         </div>
-                        <p class="px-0.75 pt-0.5 leading-5.5" data-resets-in={resetsIn}>
-                            {resetsText(resetsIn)}
-                        </p>
-                    </div>
-                ))}
-                {details.map(detail => (
-                    <p class="mb-0.5 px-0.75 pt-1 pb-0.5 leading-4.5">{detail}</p>
-                ))}
-                <p class="px-0.75 pt-1.25 pb-0.75 text-[.6667rem] leading-3.5" data-updated>
-                    {updatedText(updated)}
-                </p>
+                    ))}
+                    {details.map(detail => (
+                        <p class="mb-0.5 px-0.75 pt-1 pb-0.5 leading-4.5">{detail}</p>
+                    ))}
+                    <p class="px-0.75 pt-1.25 pb-0.75 text-[.6667rem] leading-3.5" data-updated>
+                        {updatedText(updated)}
+                    </p>
+                </div>
             </div>
         </PopupFrame>
     </section>
@@ -115,6 +125,11 @@ const titleId = `title-${id}`;
 
     button:focus-visible {
         outline-color: var(--color-ice);
+    }
+
+    [data-content] {
+        scrollbar-color: var(--color-window-hover) transparent;
+        scrollbar-width: thin;
     }
 
     .track {
