@@ -390,7 +390,7 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
             <g clip-path="url(#road-clip)">
                 {roadRows(0).map(({ y, from, to, opacity, width }) => (
                     <g opacity={opacity}>
-                        <path d={`M${from} ${y}H${to}`} class="road-shade" stroke-width={width * 2.4} />
+                        <path d={`M${from} ${y}H${to}`} class="road-shade" stroke-width={width * 3} />
                         <path d={`M${from} ${y}H${to}`} class="road-row" stroke-width={width} />
                     </g>
                 ))}
@@ -572,7 +572,7 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
 
     .road-shade {
         stroke: url(#road-shade);
-        opacity: 0.85;
+        opacity: 0.76;
     }
 
     .road-row {

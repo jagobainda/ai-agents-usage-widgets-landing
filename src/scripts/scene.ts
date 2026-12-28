@@ -74,7 +74,7 @@ function drawRoad() {
             [from, y],
             [to, y],
         ]);
-        stroke(row, shadeInk, width * 2.4, opacity * 0.85);
+        stroke(row, shadeInk, width * 3, opacity * 0.76);
         stroke(row, rowInk, width, opacity);
     }
     context.restore();

@@ -168,28 +168,28 @@ export const roadInk: Record<"surface" | "row" | "shade", Stop[]> = {
         [274.56, "#2ca6e2"],
         [278.968, "#34a0e0"],
         [281.056, "#3a98e0"],
-        [283.26, "#2a7ad8"],
-        [287.32, "#2668d6"],
-        [291.96, "#305cec"],
-        [297.76, "#3444ee"],
-        [303.56, "#3c24ea"],
-        [308.2, "#3e16e2"],
-        [320.96, "#3c0ed8"],
+        [283.26, "#0e4dc2"],
+        [287.32, "#1a5cd4"],
+        [291.96, "#184cd8"],
+        [297.76, "#1c3cd8"],
+        [303.56, "#351bf5"],
+        [308.2, "#3f0cd1"],
+        [320.96, "#3202ad"],
         [372, "#2a00a4"],
     ],
     row: [
-        [280, "#4a9cec"],
-        [286, "#5aa4ff"],
-        [296, "#6896ff"],
-        [305, "#7e96ff"],
-        [321, "#8486ff"],
+        [280, "#5fadff"],
+        [286, "#59a3ff"],
+        [296, "#6696ff"],
+        [305, "#808eff"],
+        [321, "#8b86ff"],
     ],
     shade: [
-        [280, "#2070cc"],
-        [286, "#0852b4"],
-        [292, "#0838ae"],
-        [298, "#001488"],
-        [321, "#040884"],
+        [280, "#288be1"],
+        [286, "#0046a8"],
+        [292, "#0037ab"],
+        [298, "#000d96"],
+        [321, "#000f7b"],
     ],
 };
 
@@ -198,7 +198,7 @@ const ROAD_TOP = 256;
 const ROAD_BOTTOM = 400;
 const ROAD_ROWS = 19;
 const NEAREST_ROAD_ROW = 1 / 84.5 / ROW;
-const ROAD_ROW_SHIFTS = [0, 0.03, -0.22, -0.1, 0.09, 0.03, -0.03, -0.08, -0.17, -0.38, -0.49];
+const ROAD_ROW_SHIFTS = [-0.06, 0.03, -0.28, -0.07, 0.07, -0.04, -0.02, -0.14, -0.26, -0.4, -0.43, -0.32, -0.66];
 
 const acrossRoad = (y: number) => [-1, 1].map(way => VANISHING_POINT[0] + (way * ROAD_WIDTH) / depthAt(y));
 
@@ -217,6 +217,6 @@ export const roadRows = (travelled: number) =>
             from: acrossRoad(y)[0],
             to: acrossRoad(y)[1],
             opacity: clamp((y - 279.5) / 6),
-            width: 0.6 + (y - VANISHING_POINT[1]) / 72,
+            width: 0.55 + (y - VANISHING_POINT[1]) / 88.5,
         };
     });
