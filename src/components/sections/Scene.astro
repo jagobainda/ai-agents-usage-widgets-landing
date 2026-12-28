@@ -3,6 +3,7 @@ import { polyline } from "../../lib/curves";
 import { createLandscape, road, roadInk, roadRows, tones } from "../../lib/landscape";
 import { relief } from "../../lib/relief";
 import {
+    crestGlow,
     CROWN_REACH,
     facets,
     mountains,
@@ -436,7 +437,7 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                         </>
                     );
                 }
-                const { side, line, nearer, outline, tone, rowOpacity, railOpacity, weight } = item;
+                const { side, line, nearer, outline, tone, rowOpacity, railOpacity, crest, weight } = item;
                 return (
                     <>
                         <path d={`${polyline(outline)}Z`} fill={`url(#fill-${side}-${tone})`} />
@@ -455,6 +456,25 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                                 <use href={`#strip-${i}`} stroke-width={round(width * weight)} opacity={opacity} />
                             ))}
                         </g>
+                        {crest.length > 0 && (
+                            <g stroke={`url(#crest-${i})`}>
+                                <linearGradient
+                                    id={`crest-${i}`}
+                                    gradientUnits="userSpaceOnUse"
+                                    x1={ramp(crest).from}
+                                    x2={ramp(crest).to}
+                                    y1="0"
+                                    y2="0"
+                                >
+                                    {ramp(crest).stops.map(mark => (
+                                        <stop {...mark} />
+                                    ))}
+                                </linearGradient>
+                                {crestGlow.map(({ width, opacity }) => (
+                                    <path d={polyline(line)} stroke-width={width} opacity={opacity} />
+                                ))}
+                            </g>
+                        )}
                     </>
                 );
             })}

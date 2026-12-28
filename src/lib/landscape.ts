@@ -17,11 +17,15 @@ const wrap = (depth: number) => ((((depth - NEAREST) % CYCLE) + CYCLE) % CYCLE) 
 const depthAt = (y: number) => 1 / (y - VANISHING_POINT[1]) / ROW;
 
 const distanceAt = (depth: number) => ease((depth - 44) / 34);
+const crestAt = (depth: number) => ease((depth - 22) / 8) * (1 - distanceAt(depth));
 const toneAt = (depth: number) => 3 - ease((depth - 21.4) / 2.6) - ease((depth - 29.6) / 2.4) - distanceAt(depth);
 
 const lower = (line: Point[], by: number) => line.map(([x, y]): Point => [x, y + by]);
 
-function cut<Station extends { now: number; fine: boolean; line: Point[] }>(stations: Station[], depth: number) {
+function cut<Station extends { now: number; fine: boolean; lights: Stop[]; line: Point[] }>(
+    stations: Station[],
+    depth: number,
+) {
     const crossing = stations.findIndex(({ now }) => now <= depth + 0.001);
     const [far, near] = [stations[crossing - 1], stations[crossing]];
     if (!far || depth - near.now <= 0.001) {
@@ -33,24 +37,26 @@ function cut<Station extends { now: number; fine: boolean; line: Point[] }>(stat
         mix(x, near.line[column][0], share),
         mix(y, near.line[column][1], share),
     ]);
-    stations.splice(crossing, 0, { ...far, now: depth, fine: false, line });
+    stations.splice(crossing, 0, { ...far, now: depth, fine: false, lights: [], line });
     return crossing;
 }
 
 function stripsAt({ columns, rows }: Relief, side: number, travelled: number) {
+    const { crests } = sides[side];
     const stations = rows
         .map(({ depth, tilt, heights }, i) => {
             const now = wrap(depth - travelled);
             return {
                 now,
                 fine: i % 3 > 0,
+                lights: crests.find(({ row }) => row === depth)?.lights ?? [],
                 line: columns.map((x, column) => project([x, heights[column]], now + tilt[column])),
             };
         })
         .sort((a, b) => b.now - a.now);
     cut(stations, HORIZON);
     stations.splice(0, cut(stations, FARTHEST));
-    return stations.slice(0, -1).map(({ now, fine, line }, i) => {
+    return stations.slice(0, -1).map(({ now, fine, lights, line }, i) => {
         const nearer = stations[i + 1].line;
         const outside = line.findIndex(([x]) => x < -EDGE || x > 2 * VANISHING_POINT[0] + EDGE);
         const end = outside < 0 ? columns.length : outside + 1;
@@ -65,6 +71,7 @@ function stripsAt({ columns, rows }: Relief, side: number, travelled: number) {
             tone: Math.round(toneAt(now) * TONE_STEPS),
             rowOpacity: clarity * (fine ? clamp((52 - now) / 8) : 1),
             railOpacity: clarity,
+            crest: lights.map(([column, colour, opacity]): Stop => [line[column][0], colour, crestAt(now) * opacity!]),
             weight: 1 - 0.25 * ease((now - 26) / 10),
         };
     });

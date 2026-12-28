@@ -1,7 +1,7 @@
 import type { Stop } from "../lib/terrain";
 import { createLandscape, road, roadInk, roadRows, tones, type StandingPalm, type Strip } from "../lib/landscape";
 import { CYCLE } from "../lib/perspective";
-import { CROWN_REACH, mountains, palms, palmStyles, terrainGlow, type Ink } from "../lib/scenery";
+import { crestGlow, CROWN_REACH, mountains, palms, palmStyles, terrainGlow, type Ink } from "../lib/scenery";
 
 const SECONDS_PER_ROW = 0.9;
 const MAX_RESOLUTION = 2;
@@ -79,7 +79,7 @@ function drawRoad() {
     context.restore();
 }
 
-function drawStrip({ side, line, nearer, outline, tone, rowOpacity, railOpacity, weight }: Strip) {
+function drawStrip({ side, line, nearer, outline, tone, rowOpacity, railOpacity, crest, weight }: Strip) {
     const { ink, fill } = inks[side][tone];
     const ground = new Path2D();
     trace(ground, outline);
@@ -94,6 +94,10 @@ function drawStrip({ side, line, nearer, outline, tone, rowOpacity, railOpacity,
     for (const { width, opacity } of terrainGlow) {
         stroke(rails, ink, width * weight, opacity * railOpacity);
         if (rowOpacity) stroke(row, ink, width * weight, opacity * rowOpacity);
+    }
+    if (crest.some(([, , light]) => light)) {
+        const light = across(crest);
+        for (const { width, opacity } of crestGlow) stroke(row, light, width, opacity);
     }
     context.lineCap = "round";
 }

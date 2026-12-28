@@ -261,6 +261,12 @@ export const terrainGlow = [
     { width: 0.7, opacity: 1 },
 ];
 
+export const crestGlow = [
+    { width: 3.6, opacity: 0.35 },
+    { width: 2.3, opacity: 0.5 },
+    { width: 1.2, opacity: 1 },
+];
+
 const neon = (ink: Ink, width: number, opacity = 1, shift = [0, 0]) => ({ ink, width, opacity, shift });
 const lit = (ink: Ink, layers: ReturnType<typeof glow>, shift = [0, 0]) =>
     layers.map(({ width, opacity }) => neon(ink, width, opacity, shift));
@@ -425,7 +431,7 @@ export const palms = (
         },
         {
             size: "small",
-            depth: 32.7,
+            depth: 34.6,
             crown: [168, 182, 6],
             path: [
                 "M 151.2 253.5",
@@ -509,7 +515,7 @@ export const palms = (
         },
         {
             size: "bright",
-            depth: 32.7,
+            depth: 34.6,
             crown: [464.8, 187.5, 6],
             path: [
                 "M 475.2 258",
@@ -548,12 +554,12 @@ interface Planted {
 export const grove: Planted[] = [
     { palm: 0, x: -70, depth: 22 },
     { palm: 1, x: 62, depth: 26 },
-    { palm: 2, x: -76, depth: 36 },
-    { palm: 5, x: 68, depth: 42 },
+    { palm: 2, x: -76, depth: 36, size: 0.945 },
+    { palm: 5, x: 68, depth: 42, size: 0.945 },
     { palm: 3, x: -84, depth: 56 },
     { palm: 4, x: 64, depth: 60 },
-    { palm: 2, x: -78, depth: 80, size: 0.9 },
-    { palm: 5, x: 70, depth: 82 },
+    { palm: 2, x: -78, depth: 80, size: 0.85 },
+    { palm: 5, x: 70, depth: 82, size: 0.945 },
     { palm: 3, x: -79, depth: 96, size: 1.05 },
     { palm: 4, x: 62, depth: 97, size: 1.15 },
 ];

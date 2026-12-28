@@ -30,6 +30,9 @@ because a crest without lines looked empty. Only two of every three rows fade in
 away. Lines are thinner beyond the middle distance for the same reason. The mountains continue below the hills that cover
 them at first, because those hills move away.
 
+A few rows are the bright crests of the reference. Their light is a gradient tied to the columns of the row in
+`terrain.ts`, so it travels with the ground. The palms beside them stand just behind the crest, which covers their foot.
+
 The front hill never moves, so a trunk that passed over it seemed to slide, and one that faded in over it looked like glass.
 It hides everything that is still behind the end of the road, and no palm crosses it: each palm in `grove` stands far enough
 from the road to be beside the hill when it reaches that point. The palms of the first frame keep their traced place, two of
