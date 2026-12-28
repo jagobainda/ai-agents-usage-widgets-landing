@@ -49,7 +49,7 @@ const { copy, widgets, hrefs, credits } = Astro.props;
             return (
                 <button
                     class="item tray-icon w-8 font-windows font-bold"
-                    style={{ color: data.accent }}
+                    style={{ color: data.labelColor ?? data.accent }}
                     aria-label={summary}
                     data-tooltip={summary}
                     data-tray={id}

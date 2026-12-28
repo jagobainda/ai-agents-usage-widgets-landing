@@ -10,6 +10,7 @@ interface Widget {
     popupTitle: string;
     accent: string;
     accentHover: string;
+    labelColor?: string;
     windows: { label: string; shortLabel: string; percent: number; resetsIn: number }[];
     details: string[];
 }

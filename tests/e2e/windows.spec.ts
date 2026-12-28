@@ -56,7 +56,7 @@ test("the first widget opens by itself in the corner where the product opens", a
     await expect(page.locator("body")).toBeFocused();
 });
 
-for (const { id, popupTitle, accent, accentHover, windows, details } of widgets) {
+for (const { id, popupTitle, accent, accentHover, labelColor = accent, windows, details } of widgets) {
     test(`the ${id} window has the measures, colours and buttons of the product`, async ({ page }) => {
         await page.goto("/");
         await openWidget(page, id);
@@ -114,7 +114,7 @@ for (const { id, popupTitle, accent, accentHover, windows, details } of widgets)
         await expect(refresh).toHaveCSS("background-color", rgb("#3a3e47"));
         await expect(close).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
         await expect(iconOf(page, id)).toHaveText(String(windows[0].percent));
-        expect(await colourOf(iconOf(page, id), "color")).toBe(rgb(accent));
+        expect(await colourOf(iconOf(page, id), "color")).toBe(rgb(labelColor));
     });
 }
 

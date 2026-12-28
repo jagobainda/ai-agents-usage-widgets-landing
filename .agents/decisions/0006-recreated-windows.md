@@ -8,8 +8,8 @@ below. A window grows from 0.9 when it opens and shrinks to 0.93 when it closes.
 
 There are five deliberate differences:
 
-- The window labels of OpenCode are `#8f8f8f` and the update time is `#9aa0a8` at 12 px, because the original greys do not
-  reach 4.5:1.
+- The window labels and the icon number of OpenCode are `#8f8f8f` and the update time is `#9aa0a8` at 12 px, because the
+  original greys do not reach 4.5:1.
 - The cross and the refresh arrow are SVGs drawn for this site: the product uses font glyphs that other systems lack.
 - The buttons act on click instead of on press, so that a press can still be cancelled.
 - A press on an icon always opens its window. The countdowns go down with the real time and the percentages stay.

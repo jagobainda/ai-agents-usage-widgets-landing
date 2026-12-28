@@ -144,6 +144,53 @@ test("search engines and social cards get the copy, the address and the image", 
     expect(await locations("/sitemap-0.xml")).toEqual([`${SITE_URL}/`]);
 });
 
+test("texts on translucent surfaces have contrast over the brightest wallpaper", async ({ page }) => {
+    await openAtRest(page, "/");
+    const poor = await page.evaluate(() => {
+        const [BRIGHTEST, MINIMUM] = [[45, 226, 255], 4.5];
+        const channels = (colour: string) => {
+            const [red, green, blue, alpha = 1] = colour.match(/[\d.]+/g)!.map(Number);
+            return { colour: [red, green, blue], alpha };
+        };
+        const mix = (top: number[], bottom: number[], alpha: number) =>
+            top.map((channel, i) => channel * alpha + bottom[i] * (1 - alpha));
+        const luminance = (colour: number[]) => {
+            const [red, green, blue] = colour.map(channel => {
+                const value = channel / 255;
+                return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+        };
+        for (const panel of document.querySelectorAll<HTMLElement>(".flyout")) panel.popover = "manual";
+        for (const panel of document.querySelectorAll<HTMLElement>(".flyout")) panel.showPopover();
+        return [...document.querySelectorAll<HTMLElement>(".taskbar, .pane, .brief")].flatMap(surface => {
+            const { backgroundColor } = getComputedStyle(surface);
+            const { colour, alpha } = channels(backgroundColor);
+            const background = mix(colour, BRIGHTEST, alpha);
+            return [...surface.querySelectorAll<HTMLElement>("*")]
+                .filter(
+                    element =>
+                        element.checkVisibility() &&
+                        [...element.childNodes].some(
+                            ({ nodeType, data }: Node & { data?: string }) => nodeType === 3 && data!.trim(),
+                        ) &&
+                        !element.closest(".hot, .line, .sr-only, [aria-current]"),
+                )
+                .flatMap(element => {
+                    let opacity = 1;
+                    for (let parent = element; parent !== surface; parent = parent.parentElement!) {
+                        opacity *= Number(getComputedStyle(parent).opacity);
+                    }
+                    const text = mix(channels(getComputedStyle(element).color).colour, background, opacity);
+                    const [low, high] = [luminance(text), luminance(background)].sort((a, b) => a - b);
+                    const contrast = (high + 0.05) / (low + 0.05);
+                    return contrast < MINIMUM ? [`${element.textContent.trim()}: ${contrast.toFixed(2)}`] : [];
+                });
+        });
+    });
+    expect([...new Set(poor)]).toEqual([]);
+});
+
 for (const [width, height] of [
     [1440, 900],
     [768, 1024],
