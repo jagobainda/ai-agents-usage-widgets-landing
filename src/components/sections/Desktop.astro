@@ -23,7 +23,7 @@ const widgets = (await getCollection("widgets")).sort((a, b) => a.data.order - b
 const hrefs = actions.map(({ href }) => href);
 ---
 
-<div class="desktop relative flex min-h-dvh flex-col overflow-clip" data-desktop>
+<div class="relative flex min-h-dvh flex-col overflow-clip" data-desktop>
     <Scene />
     <div class="dim pointer-events-none fixed inset-0 -z-10 bg-black forced-colors:hidden"></div>
     <main class="grid grow">

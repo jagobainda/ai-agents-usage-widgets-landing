@@ -11,7 +11,7 @@ export function statusColor(percent: number) {
     return "var(--color-status-ok)";
 }
 
-export function formatUntil(minutes: number) {
+function formatUntil(minutes: number) {
     if (minutes < 0) return "now";
     const hours = Math.floor(minutes / 60);
     const rest = minutes % 60;

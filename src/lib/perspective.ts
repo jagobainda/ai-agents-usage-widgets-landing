@@ -8,7 +8,7 @@ export interface Relief {
 export const VANISHING_POINT: Point = [324, 235];
 export const ROW = 0.00088;
 export const CYCLE = 90;
-export const HORIZON_LINE = 256.4;
+const HORIZON_LINE = 256.4;
 export const HORIZON = 1 / (HORIZON_LINE - VANISHING_POINT[1]) / ROW;
 
 export const project = ([x, y]: Point, depth: number): Point => [

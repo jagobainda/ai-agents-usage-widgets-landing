@@ -9,7 +9,7 @@ export function toPoints(coordinates: string): Point[] {
     return Array.from({ length: values.length / 2 }, (_, i) => [values[i * 2], values[i * 2 + 1]]);
 }
 
-export function curveThrough(points: Point[]) {
+function curveThrough(points: Point[]) {
     const at = (i: number) => points[Math.min(points.length - 1, Math.max(0, i))];
     const handle = (i: number, direction: number): Point => [
         at(i)[0] + (direction * (at(i + 1)[0] - at(i - 1)[0])) / 6,
