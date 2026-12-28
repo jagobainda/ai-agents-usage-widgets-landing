@@ -535,6 +535,8 @@ test("the wallpaper stays still and complete without WebGL", async ({ page }) =>
     });
     await page.goto("/");
     await expect(page.locator(".scene .ground")).toBeVisible();
+    await page.getByRole("button", { name: shell.quickSettings.label }).click();
+    await expect(page.getByRole("button", { name: shell.quickSettings.wallpaper })).toBeDisabled();
     await expect(wallpaper(page)).not.toHaveAttribute("data-wallpaper");
 });
 

@@ -68,7 +68,7 @@ when the canvas starts. The SVG comes back if the graphics context is lost and s
 The road never stops by itself, since the point of the wallpaper is an endless drive. WCAG 2.2.2 then requires a way to
 pause it, so quick settings and the panel of hidden icons have a switch. The motion also stops while the tab is hidden, and
 it starts stopped with reduced motion, where the switch can still start it. `data-wallpaper` on the root element says whether it
-is `running` or `paused`.
+is `running` or `paused`; without it there is no canvas and the switches are disabled.
 
 Reading text always sits on a panel. The panel of the introduction has an opacity of 0.90; with reduced transparency it is
 opaque, and with more contrast its edges and those of the taskbar are solid ice. The dark band of the chrome title is lighter
