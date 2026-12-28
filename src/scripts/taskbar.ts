@@ -9,8 +9,9 @@ const items = [...menu.querySelectorAll<HTMLElement>("[role=menuitem]")];
 const start = document.querySelector<HTMLElement>("#start")!;
 let owner: HTMLElement;
 
-function openMenu(icon: HTMLElement, x: number, y: number) {
+function openMenu(icon: HTMLElement, x: number, y: number, byTouch: boolean) {
     owner = icon;
+    menu.toggleAttribute("data-touch", byTouch);
     document.querySelector<HTMLElement>("[popover=auto]:popover-open")?.hidePopover();
     menu.setAttribute("aria-label", icon.dataset.name!);
     menu.showPopover();
@@ -35,24 +36,28 @@ const commands: Record<string, (id: string) => void> = {
 
 for (const icon of document.querySelectorAll<HTMLElement>("[data-tray]")) {
     let press = 0;
+    let held = false;
     icon.addEventListener("click", () => openWindow(icon.dataset.tray!));
     icon.addEventListener("contextmenu", event => {
         event.preventDefault();
         clearTimeout(press);
         if (menu.matches(":popover-open")) return;
-        const byKeyboard = event.button !== 2 && event.pointerType !== "touch";
+        const byTouch = event.pointerType === "touch";
+        const byKeyboard = event.button !== 2 && !byTouch;
         const { left, top } = icon.getBoundingClientRect();
-        openMenu(icon, byKeyboard ? left : event.clientX, byKeyboard ? top : event.clientY);
+        openMenu(icon, byKeyboard ? left : event.clientX, byKeyboard ? top : event.clientY, byTouch);
         (byKeyboard ? items[0] : menu).focus();
     });
     icon.addEventListener("pointerdown", ({ pointerType, clientX, clientY }) => {
+        held = false;
         if (pointerType !== "touch") return;
         press = window.setTimeout(() => {
-            openMenu(icon, clientX, clientY);
+            held = true;
+            openMenu(icon, clientX, clientY, true);
             menu.focus();
-            icon.addEventListener("touchend", event => event.preventDefault(), { once: true });
         }, LONG_PRESS);
     });
+    icon.addEventListener("touchend", event => held && event.preventDefault());
     for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
         icon.addEventListener(type, () => clearTimeout(press));
     }

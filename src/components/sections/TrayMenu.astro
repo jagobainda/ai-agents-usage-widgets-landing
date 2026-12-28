@@ -62,11 +62,9 @@ const { copy } = Astro.props;
         background: #4a3a6b;
     }
 
-    @media (pointer: coarse) {
-        button {
-            height: 2.75rem;
-            font-size: 0.875rem;
-        }
+    .tray-menu[data-touch] button {
+        height: 2.75rem;
+        font-size: 0.875rem;
     }
 
     @media (forced-colors: active) {

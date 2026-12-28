@@ -37,7 +37,7 @@ async function dragWindow(page: Page, id: string, byX: number, byY: number, from
 
 async function touchscreen(page: Page) {
     const session = await page.context().newCDPSession(page);
-    return (type: "touchStart" | "touchMove" | "touchEnd", touchPoints: { x: number; y: number }[]) =>
+    return (type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", touchPoints: { x: number; y: number }[]) =>
         session.send("Input.dispatchTouchEvent", { type, touchPoints });
 }
 
@@ -388,6 +388,18 @@ test("the right button opens the menu of the product at the pointer", async ({ p
     await expect(menu).toBeHidden();
 });
 
+test("the right button moves the menu from one widget to another", async ({ page }) => {
+    await page.goto("/");
+    for (const id of [claude, codex, codex]) {
+        await iconOf(page, id).click({ button: "right" });
+        const name = (await iconOf(page, id).getAttribute("data-name"))!;
+        await expect(page.getByRole("menu", { name })).toBeVisible();
+    }
+    await menuItem(page, shell.menu.quit).click();
+    await expect(iconOf(page, codex)).toBeHidden();
+    await expect(iconOf(page, claude)).toBeVisible();
+});
+
 test("the menu works with the keyboard", async ({ page }) => {
     await page.goto("/");
     await iconOf(page, kimi).focus();
@@ -531,6 +543,19 @@ test.describe("on a phone", () => {
         await expectOpenWindows(page, [claude, codex]);
     });
 
+    test("a tap works after the system takes a long press away", async ({ page }) => {
+        await page.goto("/");
+        const { x, y, width, height } = (await iconOf(page, codex).boundingBox())!;
+        const touch = await touchscreen(page);
+        await touch("touchStart", [{ x: x + width / 2, y: y + height / 2 }]);
+        await expect(page.getByRole("menu")).toBeVisible();
+        await touch("touchCancel", []);
+        await page.getByRole("heading").first().tap();
+        await expect(page.getByRole("menu")).toBeHidden();
+        await iconOf(page, codex).tap();
+        await expectOpenWindows(page, [claude, codex]);
+    });
+
     test("every control is large enough to tap", async ({ page }) => {
         await page.goto("/");
         const sizes = (scope: string) =>
@@ -552,6 +577,23 @@ test.describe("on a phone", () => {
     });
 });
 
+test.describe("on a computer with a touch screen", () => {
+    test.use({ hasTouch: true });
+
+    test("the menu is large for the finger and compact for the mouse", async ({ page }) => {
+        await page.goto("/");
+        const { x, y, width, height } = (await iconOf(page, codex).boundingBox())!;
+        const touch = await touchscreen(page);
+        const refresh = menuItem(page, shell.menu.refresh);
+        await touch("touchStart", [{ x: x + width / 2, y: y + height / 2 }]);
+        await expect(refresh).toHaveCSS("height", "44px");
+        await touch("touchEnd", []);
+        await page.mouse.click(300, 500);
+        await iconOf(page, codex).click({ button: "right" });
+        await expect(refresh).toHaveCSS("height", "22px");
+    });
+});
+
 test.describe("without JavaScript", () => {
     test.use({ javaScriptEnabled: false });
 
@@ -559,5 +601,6 @@ test.describe("without JavaScript", () => {
         await page.goto("/");
         await expectOpenWindows(page, [claude]);
         await expect(page.locator("button:visible")).toHaveCount(0);
+        expect(await page.locator("a:visible").count()).toBeGreaterThanOrEqual(5);
     });
 });
