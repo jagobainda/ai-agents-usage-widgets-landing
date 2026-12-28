@@ -1,17 +1,12 @@
 ---
-import { getEntry } from "astro:content";
-
 interface Props {
-    legal?: boolean;
+    credits: { prefix: string; label: string; href: string; legal: string };
 }
 
-const { legal = false } = Astro.props;
-const home = await getEntry("pages", "index");
-const credits = home?.data.credits;
-if (!credits) throw new Error("pages/index needs credits");
+const { credits } = Astro.props;
 ---
 
-<p class="text-center text-[.8125rem] leading-[1.375rem] text-muted lg:text-left lg:text-[.9375rem]">
+<p class="text-[.8125rem] leading-[1.125rem] text-muted lg:text-[.9375rem]">
     {credits.prefix}{" "}
     <a
         class="text-ice underline underline-offset-2 outline-offset-2 outline-ice hover:text-ink focus-visible:outline-2"
@@ -19,5 +14,5 @@ if (!credits) throw new Error("pages/index needs credits");
     >
         {credits.label}
     </a>
-    {legal && ` · ${credits.legal}`}
+    {` · ${credits.legal}`}
 </p>

@@ -1,13 +1,9 @@
 @import "tailwindcss";
 
-@custom-variant desktop-lg (@media (min-width: 120rem) and (min-height: 60rem));
-@custom-variant desktop-xl (@media (min-width: 150rem) and (min-height: 80rem));
-
 @theme inline {
     --font-display: var(--font-orbitron);
     --font-script: var(--font-mr-dafoe);
     --font-sans: var(--font-rajdhani);
-    --font-hud: var(--font-share-tech-mono);
     --font-windows: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-shell: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
 }
@@ -23,12 +19,12 @@
     --color-ink: #f3e9ff;
     --color-muted: #c3b2e6;
     --color-panel: #160834;
-    --color-taskbar: #0d0620;
 
     --color-window: #1b1c20;
     --color-window-bar: #131418;
     --color-window-card: #24262c;
     --color-window-track: #2c2f36;
+    --color-window-hover: #3a3e47;
     --color-window-text: #e9eaee;
     --color-window-muted: #9aa0a8;
     --color-window-neutral: #7a818c;
@@ -47,6 +43,12 @@
     --line: rgb(255 255 255 / 0.09);
     --hover: rgb(255 255 255 / 0.06);
     --pressed: rgb(255 255 255 / 0.04);
+}
+
+@media (width < 19.5rem) {
+    :root {
+        --taskbar: 6rem;
+    }
 }
 
 @media (prefers-reduced-transparency: reduce) {

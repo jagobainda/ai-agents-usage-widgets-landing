@@ -1,22 +1,25 @@
 {
     "order": 4,
-    "name": "Kimi Code",
+    "name": "Kimi Usage Widget",
+    "tooltipName": "Kimi Code",
     "popupTitle": "Kimi Code · Usage",
     "accent": "#ffffff",
+    "accentHover": "#3a3a3a",
     "logo": "../../assets/logos/kimi.svg",
-    "needs": "Needs a membership with Kimi Code",
     "windows": [
         {
             "label": "5-hour window",
+            "shortLabel": "5h",
             "percent": 91,
-            "resets": "Resets in 0h 38m"
+            "resetsIn": 38
         },
         {
             "label": "Monthly window",
+            "shortLabel": "month",
             "percent": 54,
-            "resets": "Resets in 9d 8h 20m"
+            "resetsIn": 13460
         }
     ],
     "details": [],
-    "updated": "Updated · 15:39:51"
+    "updated": "15:39:51"
 }

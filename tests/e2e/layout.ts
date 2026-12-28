@@ -40,7 +40,7 @@ export function auditLayout(page: Page) {
         };
         const isOnPanel = (element: Element): boolean =>
             opacityOf(getComputedStyle(element).backgroundColor) >= READABLE_PANEL ||
-            (!element.matches("main") && isOnPanel(element.parentElement!));
+            (element !== document.body && isOnPanel(element.parentElement!));
         const textNodes = (element: Element) =>
             [...element.childNodes].filter(({ nodeType, textContent }) => nodeType === 3 && textContent?.trim());
         const linesOf = (element: Element) =>
@@ -67,7 +67,7 @@ export function auditLayout(page: Page) {
                 .trim()
                 .replace(/\s+/g, " ") || element.className;
 
-        const visible = [...document.querySelectorAll("main *")].filter(
+        const visible = [...document.querySelectorAll("body *")].filter(
             element =>
                 element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
                 !element.closest("[aria-hidden], .sr-only"),
@@ -107,7 +107,7 @@ export async function titleInk(page: Page, line: "chrome" | "script") {
     const style = await page.addStyleTag({
         content: `
             body { background: #fff !important; }
-            main * { visibility: hidden !important; }
+            body * { visibility: hidden !important; }
             h1 .${line} {
                 visibility: visible !important;
                 background: none !important;

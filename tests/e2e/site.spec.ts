@@ -1,9 +1,10 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import notFound from "../../src/content/pages/404.json" with { type: "json" };
+import shell from "../../src/content/desktop/shell.json" with { type: "json" };
 import home from "../../src/content/pages/index.json" with { type: "json" };
 import { serializeJsonLd, SITE_URL } from "../../src/lib/seo";
-import { expectOpenPopup, widgets } from "./content";
+import { iconOf, openWidget, startButton, widgets } from "./content";
 import { openAtRest } from "./layout";
 
 const MISSING_PATH = "/this-page-does-not-exist";
@@ -87,15 +88,21 @@ test("the structured data describes the product without a version, a price or a 
     });
 });
 
-test("links stay in the same tab and lead to the releases, the product and its author", async ({ page }) => {
+test("downloads open in a new tab and say so, and the credits stay as they were", async ({ page }) => {
     await page.goto("/");
-    const links = page.getByRole("link");
-    expect(await links.evaluateAll(links => links.map(link => link.getAttribute("href")))).toEqual([
-        ...home.actions.map(({ href }) => href),
-        home.credits.href,
-    ]);
-    expect(home.actions[0].href).toBe(`${home.actions[1].href}/releases/latest`);
-    await expect(page.locator("a[target]")).toHaveCount(0);
+    const [release, repository] = home.actions.map(({ href }) => href);
+    expect(release).toBe(`${repository}/releases/latest`);
+    const external = page.locator(`a[href="${release}"], a[href="${repository}"]`);
+    await expect(external).toHaveCount(6);
+    for (const link of await external.all()) {
+        await expect(link).toHaveAttribute("target", "_blank");
+        await expect(link).toHaveAttribute("rel", "noopener");
+        await expect(link).toContainText(shell.newTab);
+    }
+    for (const { label, href } of home.actions) {
+        await expect(page.locator(".brief").getByRole("link", { name: label })).toHaveAttribute("href", href);
+    }
+    await expect(page.getByRole("link", { name: home.credits.label })).toHaveAttribute("href", home.credits.href);
     expect(await page.locator("body").innerText()).not.toMatch(/\bv?\d+\.\d+/);
 
     await page.goto(MISSING_PATH);
@@ -142,14 +149,20 @@ for (const [width, height] of [
     [768, 1024],
     [360, 740],
 ]) {
-    test(`axe finds nothing at ${width}×${height} with any widget`, async ({ page }) => {
+    test(`axe finds nothing at ${width}×${height} with every window and panel`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await openAtRest(page, "/");
-        for (const i of widgets.keys()) {
-            await page.getByRole("radio").nth(i).check();
-            await expectOpenPopup(page, i);
+        await expectAccessible(page);
+        for (const { id } of widgets) await openWidget(page, id);
+        await expectAccessible(page);
+        for (const opener of await page.locator("[popovertarget]:visible").all()) {
+            await opener.click();
             await expectAccessible(page);
+            await page.keyboard.press("Escape");
         }
+        await iconOf(page, widgets[0].id).click({ button: "right" });
+        await expect(page.getByRole("menu")).toBeVisible();
+        await expectAccessible(page);
         await openAtRest(page, MISSING_PATH);
         await expectAccessible(page);
     });
@@ -160,10 +173,11 @@ for (const { preference, value, property } of [
     { preference: "prefers-contrast", value: "more", property: "borderTopColor" },
 ] as const) {
     test(`${preference} makes every translucent ${property} solid`, async ({ page }) => {
-        await page.goto("/");
+        await openAtRest(page, "/");
+        await startButton(page).click();
         const opacities = () =>
             page
-                .locator("main :not(.scene, .scene *, label)")
+                .locator(".taskbar, .taskbar *, .pane, .brief, .brief *")
                 .evaluateAll(
                     (elements, property) =>
                         elements.map(element =>

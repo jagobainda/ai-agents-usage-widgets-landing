@@ -11,17 +11,8 @@ const pages = defineCollection({
         script: z.string(),
         lead: z.string(),
         actions: z.array(z.object({ label: z.string(), href: z.string() })).nonempty(),
-        note: z.string().optional(),
         popupTitle: z.string().optional(),
         ogImageAlt: z.string().optional(),
-        demo: z
-            .object({
-                trayLegend: z.string(),
-                usedSuffix: z.string(),
-                exampleLabel: z.string(),
-                clock: z.string(),
-            })
-            .optional(),
         credits: z
             .object({
                 prefix: z.string(),
@@ -72,13 +63,22 @@ const widgets = defineCollection({
         z.object({
             order: z.number().int(),
             name: z.string(),
+            tooltipName: z.string(),
             popupTitle: z.string(),
             accent: z.string(),
+            accentHover: z.string(),
             labelColor: z.string().optional(),
             logo: image(),
-            needs: z.string(),
+            logoScale: z.number().default(1),
             windows: z
-                .array(z.object({ label: z.string(), percent: z.number().min(0).max(100), resets: z.string() }))
+                .array(
+                    z.object({
+                        label: z.string(),
+                        shortLabel: z.string(),
+                        percent: z.number().min(0).max(100),
+                        resetsIn: z.number().int().positive(),
+                    }),
+                )
                 .nonempty(),
             details: z.array(z.string()),
             updated: z.string(),

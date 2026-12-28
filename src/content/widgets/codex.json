@@ -1,22 +1,25 @@
 {
     "order": 2,
-    "name": "Codex",
+    "name": "Codex Usage Widget",
+    "tooltipName": "Codex Usage Widget",
     "popupTitle": "Codex Usage Widget",
     "accent": "#4cc9f0",
+    "accentHover": "#176b87",
     "logo": "../../assets/logos/codex.svg",
-    "needs": "Needs Codex CLI, signed in",
     "windows": [
         {
             "label": "5-hour window",
+            "shortLabel": "5h",
             "percent": 57,
-            "resets": "Resets in 1h 48m"
+            "resetsIn": 108
         },
         {
             "label": "7-day window",
+            "shortLabel": "7d",
             "percent": 31,
-            "resets": "Resets in 4d 20h 44m"
+            "resetsIn": 7004
         }
     ],
     "details": ["Plan · Plus"],
-    "updated": "Updated · 15:39:36"
+    "updated": "15:39:36"
 }

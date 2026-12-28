@@ -4,13 +4,12 @@ import Button from "../ui/Button.astro";
 interface Props {
     lead: string;
     actions: { label: string; href: string }[];
-    note: string;
 }
 
-const { lead, actions, note } = Astro.props;
+const { lead, actions } = Astro.props;
 ---
 
-<div class="grid gap-2 rounded-sm border border-neon-violet/45 bg-panel/90 px-3 py-2.5 text-base leading-tight sm:px-5 sm:py-4 sm:text-lg sm:leading-tight lg:py-3.5 contrast-more:border-ice [@media(prefers-reduced-transparency:reduce)]:bg-panel">
+<div class="brief grid gap-2.5 rounded-sm border border-neon-violet/45 bg-panel/90 px-3 py-2.5 text-base leading-tight sm:px-5 sm:py-4 sm:text-lg sm:leading-tight lg:py-3.5 contrast-more:border-ice [@media(prefers-reduced-transparency:reduce)]:bg-panel">
     <p>{lead}</p>
     <div class="flex flex-wrap gap-2.5">
         {actions.map(({ label, href }, i) => (
@@ -19,5 +18,5 @@ const { lead, actions, note } = Astro.props;
             </Button>
         ))}
     </div>
-    <p class="text-sm leading-tight text-muted sm:text-base sm:leading-tight">{note}</p>
+    <slot />
 </div>

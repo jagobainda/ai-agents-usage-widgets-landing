@@ -1,14 +1,191 @@
 ---
+import type { CollectionEntry } from "astro:content";
+import { Icon } from "astro-icon/components";
+import { tooltipText } from "../../lib/usage";
 import Credits from "../ui/Credits.astro";
+import NewTabLink from "../ui/NewTabLink.astro";
 
 interface Props {
-    legal?: boolean;
+    copy: CollectionEntry<"desktop">["data"];
+    widgets: CollectionEntry<"widgets">[];
+    hrefs: string[];
+    credits: { prefix: string; label: string; href: string; legal: string };
 }
 
-const { legal } = Astro.props;
+const { copy, widgets, hrefs, credits } = Astro.props;
 ---
 
-<div class="border-t border-cyan/50 bg-taskbar lg:flex lg:flex-row-reverse lg:items-center lg:justify-between lg:px-8 contrast-more:border-ice">
+<footer class="taskbar font-shell text-xs font-normal" aria-label={copy.taskbar}>
+    <div class="px-3 max-md:hidden!">
+        <Credits credits={credits} />
+    </div>
+    <div class="flex">
+        <button
+            class="item w-11.25 max-md:mr-auto"
+            popovertarget="start"
+            aria-label={copy.start.label}
+            data-tooltip={copy.start.label}
+        >
+            <Icon name="start" class="size-6" />
+        </button>
+        {copy.start.links.map(({ icon, label }, i) => (
+            <NewTabLink class="item w-11 max-md:hidden!" href={hrefs[i]} data-tooltip={label} data-app>
+                <span class="sr-only">{label}</span>
+                <Icon name={icon} class="size-6" />
+            </NewTabLink>
+        ))}
+    </div>
+    <div class="flex justify-end max-md:contents md:pr-3">
+        <button
+            class="item chevron w-8 max-md:hidden!"
+            popovertarget="hidden-icons"
+            aria-label={copy.hiddenIcons}
+            data-tooltip={copy.hiddenIcons}
+        >
+            <Icon name="chevron" class="size-3.5" />
+        </button>
+        {widgets.toReversed().map(({ id, data }) => {
+            const summary = tooltipText(data.tooltipName, data.windows);
+            return (
+                <button
+                    class="item tray-icon w-8 font-windows font-bold"
+                    style={{ color: data.accent }}
+                    aria-label={summary}
+                    data-tooltip={summary}
+                    data-tray={id}
+                    data-name={data.tooltipName}
+                    data-limits={JSON.stringify(data.windows)}
+                >
+                    {data.windows[0].percent}
+                </button>
+            );
+        })}
+        <button
+            class="item w-15 max-[22rem]:w-8"
+            popovertarget="quick-settings"
+            aria-label={copy.quickSettings.label}
+            data-tooltip={copy.quickSettings.label}
+        >
+            <span class="flex gap-3">
+                <Icon name="network" class="size-4 max-[22rem]:hidden!" />
+                <Icon name="volume" class="size-4" />
+            </span>
+        </button>
+        <button class="item px-1" popovertarget="calendar" data-clock>
+            <span class="sr-only">{copy.notifications.label}</span>
+            <span class="flex items-center gap-1">
+                <span class="min-w-15 px-0.5 text-right leading-4 tabular-nums">
+                    <span class="block" data-time></span>
+                    <span class="block" data-date></span>
+                </span>
+                <span class="grid w-6 place-items-center max-md:hidden!">
+                    <Icon name="bell" class="size-4" />
+                </span>
+            </span>
+        </button>
+    </div>
     <slot />
-    <Credits legal={legal} />
-</div>
+</footer>
+
+<script>
+    import "../../scripts/taskbar";
+    import "../../scripts/tooltip";
+</script>
+
+<style is:global>
+    .taskbar {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        height: var(--taskbar);
+        border-top: 1px solid var(--bar-line);
+        background: var(--bar);
+        backdrop-filter: blur(30px) saturate(125%);
+        user-select: none;
+    }
+
+    .item {
+        position: relative;
+        display: grid;
+        height: calc(3rem - 1px);
+        flex-shrink: 0;
+        isolation: isolate;
+        place-items: center;
+        outline: none;
+        color: var(--color-ink);
+        cursor: default;
+        -webkit-touch-callout: none;
+    }
+
+    .item::before {
+        position: absolute;
+        z-index: -1;
+        inset: 0.1875rem 0.125rem 0.25rem;
+        border-radius: 0.25rem;
+        content: "";
+    }
+
+    .tray-icon::before {
+        inset-inline: 0;
+    }
+
+    .item:is(:hover, [aria-expanded="true"])::before {
+        background: var(--hover);
+        box-shadow:
+            inset 0 1px rgb(255 255 255 / 0.04),
+            inset 0 0 0 1px rgb(255 255 255 / 0.05);
+    }
+
+    .item[aria-expanded="true"]:hover::before {
+        background: rgb(255 255 255 / 0.12);
+    }
+
+    .item:active::before {
+        background: var(--pressed);
+    }
+
+    .item:active > svg {
+        opacity: 0.8;
+    }
+
+    .item:focus-visible::before {
+        outline: 2px solid var(--color-ice);
+        outline-offset: -2px;
+    }
+
+    .chevron[aria-expanded="true"] > svg {
+        rotate: 180deg;
+    }
+
+    @media (width >= 48rem) {
+        .taskbar {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .item::before {
+            transition: background-color 83ms;
+        }
+
+        .chevron > svg {
+            transition: rotate 250ms cubic-bezier(0.55, 0, 0, 1);
+        }
+    }
+
+    @media (forced-colors: active) {
+        .item:hover::before {
+            outline: 1px solid Highlight;
+        }
+    }
+
+    @media (scripting: none) {
+        .taskbar button {
+            display: none;
+        }
+    }
+</style>

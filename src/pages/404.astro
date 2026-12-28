@@ -5,6 +5,8 @@ import { getEntry } from "astro:content";
 
 const page = await getEntry("pages", "404");
 if (!page) throw new Error("Missing pages/404 entry — create src/content/pages/404.json");
+const home = await getEntry("pages", "index");
+if (!home?.data.credits) throw new Error("pages/index needs credits");
 const { title, description, heading, script, lead, actions, popupTitle, noindex } = page.data;
 if (!popupTitle) throw new Error("pages/404 needs popupTitle");
 ---
@@ -17,5 +19,6 @@ if (!popupTitle) throw new Error("pages/404 needs popupTitle");
         popupTitle={popupTitle}
         lead={lead}
         actions={actions}
+        credits={home.data.credits}
     />
 </BaseLayout>

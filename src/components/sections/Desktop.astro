@@ -1,0 +1,83 @@
+---
+import { getCollection, getEntry } from "astro:content";
+import UsagePopup from "../cards/UsagePopup.astro";
+import Calendar from "./Calendar.astro";
+import HiddenIcons from "./HiddenIcons.astro";
+import QuickSettings from "./QuickSettings.astro";
+import Scene from "./Scene.astro";
+import StartMenu from "./StartMenu.astro";
+import Taskbar from "./Taskbar.astro";
+import TrayMenu from "./TrayMenu.astro";
+
+interface Props {
+    openWidget?: string;
+}
+
+const { openWidget } = Astro.props;
+const shell = await getEntry("desktop", "shell");
+const home = await getEntry("pages", "index");
+if (!shell || !home?.data.credits) throw new Error("The desktop needs desktop/shell and the credits of pages/index");
+const { actions, credits } = home.data;
+const copy = shell.data;
+const widgets = (await getCollection("widgets")).sort((a, b) => a.data.order - b.data.order);
+const hrefs = actions.map(({ href }) => href);
+---
+
+<div class="desktop relative flex min-h-dvh flex-col overflow-clip" data-desktop>
+    <Scene />
+    <div class="dim pointer-events-none fixed inset-0 -z-10 bg-black forced-colors:hidden"></div>
+    <main class="grid grow">
+        <slot />
+    </main>
+    {widgets.map(({ id, data }) => (
+        <UsagePopup id={id} widget={data} labels={copy.window} open={id === openWidget} />
+    ))}
+    <Taskbar copy={copy} widgets={widgets} hrefs={hrefs} credits={credits}>
+        <TrayMenu copy={copy.menu} />
+    </Taskbar>
+</div>
+<StartMenu copy={copy.start} widgets={widgets} hrefs={hrefs} author={credits} />
+<HiddenIcons label={copy.hiddenIcons} wallpaper={copy.quickSettings.wallpaper} />
+<QuickSettings copy={copy.quickSettings} />
+<Calendar copy={copy.notifications} />
+<div class="tooltip" role="tooltip" popover="manual" data-tooltip-box></div>
+
+<style is:global>
+    .dim {
+        opacity: var(--dim, 0);
+    }
+
+    [data-scanlines="off"] .scanlines {
+        display: none;
+    }
+
+    .tooltip {
+        inset: auto;
+        margin: 0;
+        max-width: min(20rem, 100vw - 1rem);
+        padding: 0.375rem 0.5625rem 0.5rem;
+        border: 1px solid var(--line);
+        border-radius: 0.25rem;
+        color: var(--color-ink);
+        background: #251640;
+        font: 400 0.75rem / 1rem var(--font-shell);
+        white-space: pre-wrap;
+        box-shadow: 0 0.25rem 0.5rem rgb(0 0 0 / 0.26);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .tooltip {
+            opacity: 0;
+            transition: 83ms linear allow-discrete;
+            transition-property: opacity, display, overlay;
+        }
+
+        .tooltip:popover-open {
+            opacity: 1;
+
+            @starting-style {
+                opacity: 0;
+            }
+        }
+    }
+</style>

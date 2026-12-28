@@ -3,7 +3,7 @@
     "description": "Windows tray widgets that show how much of your Claude Code, OpenAI Codex, OpenCode Go, Kimi Code and Google Antigravity usage is spent and when it resets.",
     "heading": ["AI Agents", "Usage Widgets"],
     "script": "for Windows",
-    "lead": "Five Windows tray widgets, one per coding agent. Each icon shows the percentage used. Select one to see when each limit resets.",
+    "lead": "Find the installer for each provider on GitHub.",
     "actions": [
         {
             "label": "Download",
@@ -14,14 +14,7 @@
             "href": "https://github.com/jagobainda/ai-agents-usage-widgets"
         }
     ],
-    "note": "On GitHub, find your widget under Assets. The .exe with Setup installs it. The other .exe is portable. The widgets never send prompts to a model.",
     "ogImageAlt": "AI Agents Usage Widgets for Windows. A synthwave sunset behind a Windows tray with five usage percentages and an open usage popup with example data.",
-    "demo": {
-        "trayLegend": "Choose a widget",
-        "usedSuffix": "% used",
-        "exampleLabel": "Example data",
-        "clock": "15:40"
-    },
     "credits": {
         "prefix": "Made by",
         "label": "jagobainda",

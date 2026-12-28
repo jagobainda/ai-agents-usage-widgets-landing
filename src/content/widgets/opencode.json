@@ -1,28 +1,33 @@
 {
     "order": 3,
-    "name": "OpenCode Go",
+    "name": "OpenCode Usage Widget",
+    "tooltipName": "OpenCode Usage Widget",
     "popupTitle": "OpenCode Usage Widget",
     "accent": "#808080",
+    "accentHover": "#3a3a3a",
     "labelColor": "#8f8f8f",
     "logo": "../../assets/logos/opencode.svg",
-    "needs": "Needs an OpenCode Go subscription",
+    "logoScale": 0.84,
     "windows": [
         {
             "label": "5-hour window",
+            "shortLabel": "5h",
             "percent": 23,
-            "resets": "Resets in 3h 05m"
+            "resetsIn": 185
         },
         {
             "label": "Weekly window",
+            "shortLabel": "7d",
             "percent": 76,
-            "resets": "Resets in 2d 8h 20m"
+            "resetsIn": 3380
         },
         {
             "label": "Monthly window",
+            "shortLabel": "month",
             "percent": 48,
-            "resets": "Resets in 9d 8h 20m"
+            "resetsIn": 13460
         }
     ],
     "details": ["Plan · OpenCode Go"],
-    "updated": "Updated · 15:39:12"
+    "updated": "15:39:12"
 }
