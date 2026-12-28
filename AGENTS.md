@@ -45,3 +45,4 @@ Each `overrides` entry and each version held back needs an ADR.
 - [0005 · Synthwave wallpaper drawn with code](.agents/decisions/0005-synthwave-scene.md)
 - [0006 · Recreated windows](.agents/decisions/0006-recreated-windows.md)
 - [0007 · Windows shell with native popovers](.agents/decisions/0007-windows-shell.md)
+- [0008 · Title over the sun, script beside it](.agents/decisions/0008-title-composition.md)

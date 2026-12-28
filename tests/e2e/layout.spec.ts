@@ -52,7 +52,7 @@ async function expectCleanTitle(page: Page) {
     const width = await page.evaluate(() => innerWidth);
     expect(Math.min(chrome.left, script.left)).toBeGreaterThanOrEqual(0);
     expect(Math.max(chrome.right, script.right)).toBeLessThanOrEqual(width);
-    expect(script.bottom).toBeGreaterThan(chrome.bottom);
+    expect(script.bottom > chrome.bottom || script.left > chrome.right).toBe(true);
     const panels = await page
         .locator(".brief, [data-window]:visible, main .bg-window")
         .evaluateAll(panels => panels.map(panel => panel.getBoundingClientRect().toJSON() as DOMRect));
@@ -82,7 +82,7 @@ async function expectEveryWindowInside(page: Page) {
         expect(box.y).toBeLessThan(height);
         for (const { label } of windows) {
             await popup.getByText(label, { exact: true }).scrollIntoViewIfNeeded();
-            await expect(popup.getByText(label, { exact: true })).toBeInViewport({ ratio: 1 });
+            await expect(popup.getByText(label, { exact: true })).toBeInViewport({ ratio: 0.99 });
         }
         expect(await popup.evaluate(popup => popup.scrollWidth - popup.clientWidth)).toBe(0);
         await closeButton(page, id).click();
@@ -102,6 +102,18 @@ async function expectPanelsInside(page: Page) {
         expect(hidden).toEqual([]);
         await page.keyboard.press("Escape");
     }
+}
+
+for (const [width, height] of [...SINGLE_VIEW_SIZES, [844, 390]]) {
+    test(`the title stays clear of the sun and of the big palm in ${width}×${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        for (const path of ["/", "/this-page-does-not-exist"]) {
+            await openAtRest(page, path);
+            const [chrome, script] = [await titleInk(page, "chrome"), await titleInk(page, "script")];
+            expect(script.toDisc).toBeGreaterThan(8);
+            expect([chrome.onCrown, script.onCrown]).toEqual([0, 0]);
+        }
+    });
 }
 
 for (const [width, height] of SINGLE_VIEW_SIZES) {

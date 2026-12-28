@@ -47,4 +47,26 @@ const { heading, script, description, popupTitle, lead, actions, credits } = Ast
         --script-room: 0.32em;
         --script-bottom: 0.1em;
     }
+
+    @media (width >= 48rem) {
+        .lost {
+            --title-size: min(28cqi, (18svh + 11vw - 5rem) / 1.5);
+        }
+    }
+
+    @media (width >= 48rem) and (aspect-ratio >= 4 / 3) {
+        .lost {
+            --title-size: min(17vw, 24svh);
+            --script-left: calc(50% + 20.8vw);
+            --script-right: auto;
+            --script-bottom: 1em;
+        }
+    }
+
+    @media (width >= 48rem) and (height < 40rem) {
+        .lost {
+            --script-left: calc(50% + 23.5vw);
+            --script-bottom: 2.2em;
+        }
+    }
 </style>
