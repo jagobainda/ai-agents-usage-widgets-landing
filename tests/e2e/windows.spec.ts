@@ -533,14 +533,22 @@ test.describe("on a phone", () => {
 
     test("every control is large enough to tap", async ({ page }) => {
         await page.goto("/");
-        const sizes = await page.locator("button:visible, .brief .flex a").evaluateAll(controls =>
-            controls.map(control => {
-                const { width, height } = control.getBoundingClientRect();
-                return Math.min(width, height);
-            }),
-        );
-        expect(sizes.length).toBeGreaterThan(8);
-        expect(Math.min(...sizes)).toBeGreaterThanOrEqual(24);
+        const sizes = (scope: string) =>
+            page
+                .locator(`${scope} :is(button, input):visible, .flyout:popover-open a, .brief .flex a`)
+                .evaluateAll(controls =>
+                    controls.map(control => {
+                        const { width, height } = control.getBoundingClientRect();
+                        return Math.min(width, height);
+                    }),
+                );
+        const measured = await sizes("body");
+        for (const opener of await page.locator("[popovertarget]:visible").all()) {
+            await opener.tap();
+            measured.push(...(await sizes(".flyout:popover-open")));
+        }
+        expect(measured.length).toBeGreaterThan(25);
+        expect(Math.min(...measured)).toBeGreaterThanOrEqual(24);
     });
 });
 

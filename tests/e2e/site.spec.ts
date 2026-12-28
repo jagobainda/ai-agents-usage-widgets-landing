@@ -144,6 +144,35 @@ test("search engines and social cards get the copy, the address and the image", 
     expect(await locations("/sitemap-0.xml")).toEqual([`${SITE_URL}/`]);
 });
 
+test("every icon is a sun without a background", async ({ page, request }) => {
+    await page.goto("/");
+    const pngs = [await (await request.get("/imgs/favicon/favicon.png")).body()];
+    const ico = await (await request.get("/imgs/favicon/favicon.ico")).body();
+    for (let entry = 6; entry < 6 + 16 * ico.readUInt16LE(4); entry += 16) {
+        const start = ico.readUInt32LE(entry + 12);
+        pngs.push(ico.subarray(start, start + ico.readUInt32LE(entry + 8)));
+    }
+    const icons = await page.evaluate(
+        pictures =>
+            Promise.all(
+                pictures.map(async picture => {
+                    const image = new Image();
+                    image.src = `data:image/png;base64,${picture}`;
+                    await image.decode();
+                    const { width, height } = image;
+                    const context = new OffscreenCanvas(width, height).getContext("2d")!;
+                    context.drawImage(image, 0, 0);
+                    const { data } = context.getImageData(0, 0, width, height);
+                    const alphaAt = (x: number, y: number) => data[(Math.floor(y) * width + Math.floor(x)) * 4 + 3];
+                    const corners = [0, width - 1].flatMap(x => [0, height - 1].map(y => alphaAt(x, y)));
+                    return { width, corners, face: alphaAt(width / 2, height / 4) };
+                }),
+            ),
+        pngs.map(png => png.toString("base64")),
+    );
+    expect(icons).toEqual([512, 16, 32, 48].map(width => ({ width, corners: [0, 0, 0, 0], face: 255 })));
+});
+
 test("texts on translucent surfaces have contrast over the brightest wallpaper", async ({ page }) => {
     await openAtRest(page, "/");
     const poor = await page.evaluate(() => {

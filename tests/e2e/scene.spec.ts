@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
-import { ModuleKind, transpileModule } from "typescript";
+import shell from "../../src/content/desktop/shell.json" with { type: "json" };
 import { createLandscape, roadRows } from "../../src/lib/landscape";
 import { CYCLE, HORIZON, ROW } from "../../src/lib/perspective";
 import { relief } from "../../src/lib/relief";
@@ -75,7 +74,9 @@ async function setHidden(page: Page, hidden: boolean) {
 for (const path of PATHS) {
     test(`the wallpaper of ${path} is drawn with code only`, async ({ page, request }) => {
         const fetched: string[] = [];
+        const code: string[] = [];
         page.on("request", sent => {
+            if (["document", "script", "stylesheet"].includes(sent.resourceType())) code.push(sent.url());
             if (["image", "media"].includes(sent.resourceType()) || RASTER_FILE.test(sent.url()))
                 fetched.push(new URL(sent.url()).pathname);
         });
@@ -105,13 +106,9 @@ for (const path of PATHS) {
         );
         expect(styled.filter(value => /url\((?!"#)/.test(value))).toEqual([]);
 
-        const linked = await page
-            .locator("link[rel=stylesheet], script[src]")
-            .evaluateAll(elements =>
-                elements.map(element => element.getAttribute("href") ?? element.getAttribute("src")!),
-            );
-        const sources = [path, ...linked].map(async url => (await request.get(url)).text());
-        for (const source of await Promise.all(sources)) expect(source).not.toMatch(RASTER_SOURCE);
+        const sources = await Promise.all(code.map(async url => (await request.get(url)).text()));
+        expect(sources.some(source => source.includes("requestAnimationFrame"))).toBe(true);
+        for (const source of sources) expect(source).not.toMatch(RASTER_SOURCE);
         expect(fetched.filter(url => !url.startsWith("/imgs/favicon/") && !url.endsWith(".svg"))).toEqual([]);
     });
 }
@@ -475,24 +472,15 @@ test("the first frame matches the drawing shown without JavaScript", async ({ pa
     expect(difference).toBeLessThan(0.9);
 });
 
-test("the wallpaper can be switched on and off", async ({ page }) => {
-    await page.route("**/source/**", async route => {
-        const file = `src${new URL(route.request().url()).pathname.replace("/source", "")}.ts`;
-        const { outputText } = transpileModule(await readFile(file, "utf8"), {
-            compilerOptions: { module: ModuleKind.ESNext },
-        });
-        await route.fulfill({ contentType: "text/javascript", body: outputText });
-    });
+test("the visitor can start and stop the wallpaper with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    const toggle = () =>
-        page.evaluate(async path => {
-            const { toggleWallpaper } = await import(path);
-            toggleWallpaper();
-        }, "/source/scripts/scene");
-    await toggle();
+    await expectStill(page);
+    await page.getByRole("button", { name: shell.quickSettings.label }).click();
+    const wallpaperSwitch = page.getByRole("button", { name: shell.quickSettings.wallpaper });
+    await wallpaperSwitch.click();
     await expectMoving(page);
-    await toggle();
+    await wallpaperSwitch.click();
     await expectStill(page);
 });
 

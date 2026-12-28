@@ -156,6 +156,32 @@ for (const [width, height] of [...SINGLE_VIEW_SIZES, [844, 390]]) {
 }
 
 for (const [width, height] of SINGLE_VIEW_SIZES) {
+    test(`the card has one sentence and leaves the sun and the road in sight in ${width}×${height}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height });
+        await openAtRest(page, "/");
+        const card = page.locator(".brief");
+        await expect(card.locator("> p")).toHaveText([home.lead]);
+        await expect(card.locator("> div").first().getByRole("link")).toHaveCount(home.actions.length);
+        const covered = await card.evaluate(card => {
+            const { left, right, top, bottom } = card.getBoundingClientRect();
+            const toScene = document.querySelector<SVGSVGElement>("svg.view")!.getScreenCTM()!.inverse();
+            const sun = document.querySelector<SVGCircleElement>("#sun-disc circle")!;
+            const road = document.querySelector<SVGPathElement>("#road-clip path")!.getBBox();
+            const hills = [...document.querySelectorAll<SVGPathElement>(".mountain > path")];
+            const hidden = { sun: 0, road: 0 };
+            for (let x = left; x <= right; x += 5)
+                for (let y = top; y <= bottom; y += 5) {
+                    const point = new DOMPoint(x, y).matrixTransform(toScene);
+                    if (point.y > road.y) hidden.road += Number(Math.abs(point.x - road.x - road.width / 2) < 5);
+                    else if (sun.isPointInFill(point) && !hills.some(hill => hill.isPointInFill(point))) hidden.sun++;
+                }
+            return hidden;
+        });
+        expect(covered).toEqual({ sun: 0, road: 0 });
+    });
+
     test(`both pages fit in ${width}×${height}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await openAtRest(page, "/");
