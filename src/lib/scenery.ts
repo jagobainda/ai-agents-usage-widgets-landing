@@ -47,11 +47,13 @@ export const facets = {
         "M587.5 120L700 138.6M587.5 121L597 134.5",
     ].join(""),
     shard: polyline(toPoints("98.5 44.5 91 57 88 62 88 92 100 92 100 56")),
-    leftGlow: "M-10 88L0 108L18 143L33 157L-10 186Z",
-    leftGlowFade: "M0 108L18 143L33 157L64 118Z",
+    leftGlow: "M-40 68L33 60L60 139L33 157L-40 206Z",
+    leftGlowFade: "M-40 98H80L20 173H-40Z",
+    leftEdge: "M-40 28L0 108L18 143L33 157L75 196",
     window: polyline(toPoints("548 -34 548 36.5 596 24 604.5 -5")),
     windowEdge: "M548-34V36.5L596 24L604.5-5M548 36.5L604.5-5",
-    rightGlow: "M587.5 120L700 138.6V260H556L566 150Z",
+    rightGlow: "M587.5 120L604 60H720V260H556L566 150Z",
+    rightEdge: "M540 112.1L720 141.9V270H500V112Z",
 };
 
 export const mountains = [

@@ -120,6 +120,26 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                 <stop offset="0" stop-color="#3a14dc" stop-opacity=".7"></stop>
                 <stop offset="1" stop-color="#3c14dc" stop-opacity="0"></stop>
             </radialGradient>
+            <clipPath id="below-left-edge">
+                <path d={`${facets.leftEdge}V260H-40Z`}></path>
+            </clipPath>
+            <clipPath id="above-left-edge">
+                <path d={`${facets.leftEdge}L120 60V28Z`}></path>
+            </clipPath>
+            <clipPath id="below-right-edge">
+                <path d={facets.rightEdge}></path>
+            </clipPath>
+            <filter
+                id="faded"
+                filterUnits="userSpaceOnUse"
+                x="-40"
+                y="28"
+                width="760"
+                height="240"
+                color-interpolation-filters="sRGB"
+            >
+                <feGaussianBlur stdDeviation="4"></feGaussianBlur>
+            </filter>
             <linearGradient id="shard" gradientUnits="userSpaceOnUse" x1="0" y1="44" x2="0" y2="90">
                 <stop offset="0" stop-color="#16189a" stop-opacity=".85"></stop>
                 <stop offset="0.45" stop-color="#0a129c" stop-opacity=".9"></stop>
@@ -355,9 +375,15 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
             <rect x="420" y="105" width="150" height="150" fill="url(#dawn)"></rect>
             <circle cx="86" cy="156" r="34" fill="url(#trunk-shade)"></circle>
             <circle cx="46" cy="168" r="34" fill="url(#trunk-glow)"></circle>
-            <path d={facets.leftGlow} fill="url(#left-glow)"></path>
-            <path d={facets.leftGlowFade} fill="url(#left-glow-fade)"></path>
-            <path d={facets.rightGlow} fill="url(#right-glow)"></path>
+            <g clip-path="url(#below-left-edge)">
+                <path d={facets.leftGlow} fill="url(#left-glow)" filter="url(#faded)"></path>
+            </g>
+            <g clip-path="url(#above-left-edge)">
+                <path d={facets.leftGlowFade} fill="url(#left-glow-fade)" filter="url(#faded)"></path>
+            </g>
+            <g clip-path="url(#below-right-edge)">
+                <path d={facets.rightGlow} fill="url(#right-glow)" filter="url(#faded)"></path>
+            </g>
             <ellipse cx="595" cy="167" rx="38" ry="32" fill="url(#right-dusk)"></ellipse>
             <path d={facets.shard} fill="url(#shard)"></path>
             <path d={facets.window} fill="#120e8a"></path>

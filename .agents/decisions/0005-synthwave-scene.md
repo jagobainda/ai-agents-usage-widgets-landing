@@ -10,6 +10,8 @@ frame matches the reference. Elsewhere it keeps its proportions, rests on the ta
 wide screens. Portrait screens crop the sides until the sun fills 89% of the width, which leaves out the two nearest
 palms and their glow. The stars of the extra sky come from fixed noise, because a repeated star field is easy to notice.
 
+The shapes of the sky have soft lower edges, because the palms and hills that cover them in the first frame move away.
+
 The sky, sun, mountains and front hill are SVG made at build time and never move. The road, the hills and the palms are
 one world that comes towards the viewer. Rows that slide over a fixed outline were tried first and looked wrong, because
 hills that keep their outline do not seem to come closer. Ground that sinks beyond the horizon was tried next: hills
