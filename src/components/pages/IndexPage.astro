@@ -72,6 +72,12 @@ const { heading, script, lead, actions, credits } = Astro.props;
         }
     }
 
+    @media (width >= 48rem) and (4 / 3 <= aspect-ratio < 3 / 2) {
+        .home {
+            --script-left: calc(50% + 23vw);
+        }
+    }
+
     @media (width >= 48rem) and (height < 40rem) {
         .home {
             --title-size: 8svh;

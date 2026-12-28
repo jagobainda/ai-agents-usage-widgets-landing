@@ -304,7 +304,9 @@ test("the tooltip appears after a while with the summary of the product and goes
     await expect(tooltip(page)).toBeHidden();
 });
 
-test("the tooltip never separates a period from its percentage", async ({ page }) => {
+test("the tooltip never separates a period from its percentage nor leaves a dot at the end of a line", async ({
+    page,
+}) => {
     await page.goto("/");
     await iconOf(page, antigravity).hover();
     await expect(tooltip(page)).toBeVisible();
@@ -318,6 +320,11 @@ test("the tooltip never separates a period from its percentage", async ({ page }
         });
     });
     expect(lines).toEqual([1, 1, 1, 1]);
+    const { rows, height } = await tooltip(page).evaluate(box => ({
+        rows: box.textContent!.split("\n").length,
+        height: box.offsetHeight,
+    }));
+    expect(height).toBe(16 * rows + 16);
 });
 
 test("the right button opens the menu of the product at the pointer", async ({ page }) => {

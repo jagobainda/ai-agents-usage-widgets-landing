@@ -80,6 +80,8 @@ test("the panels keep the distances of the system", async ({ page }) => {
         .evaluateAll(icons => icons.map(icon => Math.round(icon.getBoundingClientRect().width)));
     expect(drawn).toHaveLength(3);
     expect(Math.min(...drawn)).toBeGreaterThanOrEqual(23);
+    const network = page.locator(".taskbar [popovertarget=quick-settings] use").first();
+    expect((await network.boundingBox())!.width).toBeCloseTo(16, 0);
 
     await hiddenIcons(page).click();
     const [box, opener] = [await visiblePane(), (await hiddenIcons(page).boundingBox())!];

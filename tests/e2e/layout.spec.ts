@@ -111,6 +111,7 @@ for (const [width, height] of [...SINGLE_VIEW_SIZES, [844, 390]]) {
             await openAtRest(page, path);
             const [chrome, script] = [await titleInk(page, "chrome"), await titleInk(page, "script")];
             expect(script.toDisc).toBeGreaterThan(8);
+            expect(width - script.right).toBeGreaterThanOrEqual(width / height < 1.5 ? 24 : 16);
             expect([chrome.onCrown, script.onCrown]).toEqual([0, 0]);
         }
     });

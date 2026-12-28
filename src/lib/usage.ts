@@ -25,9 +25,12 @@ export const updatedText = (time: string) => `Updated · ${time}`;
 
 export function tooltipText(name: string, limits: Limit[], elapsed = 0) {
     const [primary] = limits;
+    const inPairs = limits.length > 3;
     return [
         name,
-        limits.map(({ shortLabel, percent }) => `${shortLabel}: ${percent}%`.replaceAll(" ", "\u00a0")).join("  ·  "),
+        limits
+            .map(({ shortLabel, percent }) => `${shortLabel}: ${percent}%`.replaceAll(" ", "\u00a0"))
+            .reduce((text, limit, i) => `${text}${inPairs && i % 2 === 0 ? "\n" : "  ·  "}${limit}`),
         `${primary.shortLabel} reset: ${formatUntil(primary.resetsIn - elapsed)}`,
     ].join("\n");
 }
