@@ -42,6 +42,13 @@
     --taskbar: 3rem;
 }
 
+@media (forced-colors: active) {
+    img {
+        background: var(--color-window);
+        forced-color-adjust: none;
+    }
+}
+
 svg[data-icon] {
     display: inline-block;
     vertical-align: -0.125em;
