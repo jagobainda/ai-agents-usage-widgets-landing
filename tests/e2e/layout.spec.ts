@@ -159,6 +159,8 @@ for (const [width, height] of LARGE_TEXT_SIZES) {
         const scroll = await expectCleanLayout(page, homeTexts);
         await expectCleanTitle(page);
         await expectScrollsTo(page, scroll);
+        const first = windowOf(page, widgets[0].id);
+        expect(await first.evaluate(popup => popup.scrollHeight - popup.clientHeight)).toBe(0);
         await expectEveryWindowInside(page);
         await expectPanelsInside(page);
         await openAtRest(page, "/this-page-does-not-exist");
