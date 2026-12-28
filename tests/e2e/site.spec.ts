@@ -1,9 +1,10 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import notFound from "../../src/content/pages/404.json" with { type: "json" };
+import shell from "../../src/content/desktop/shell.json" with { type: "json" };
 import home from "../../src/content/pages/index.json" with { type: "json" };
 import { serializeJsonLd, SITE_URL } from "../../src/lib/seo";
-import { expectOpenPopup, widgets } from "./content";
+import { iconOf, openWidget, startButton, widgets } from "./content";
 import { openAtRest } from "./layout";
 
 const MISSING_PATH = "/this-page-does-not-exist";
@@ -87,15 +88,21 @@ test("the structured data describes the product without a version, a price or a 
     });
 });
 
-test("links stay in the same tab and lead to the releases, the product and its author", async ({ page }) => {
+test("downloads open in a new tab and say so, and the credits stay as they were", async ({ page }) => {
     await page.goto("/");
-    const links = page.getByRole("link");
-    expect(await links.evaluateAll(links => links.map(link => link.getAttribute("href")))).toEqual([
-        ...home.actions.map(({ href }) => href),
-        home.credits.href,
-    ]);
-    expect(home.actions[0].href).toBe(`${home.actions[1].href}/releases/latest`);
-    await expect(page.locator("a[target]")).toHaveCount(0);
+    const [release, repository] = home.actions.map(({ href }) => href);
+    expect(release).toBe(`${repository}/releases/latest`);
+    const external = page.locator(`a[href="${release}"], a[href="${repository}"]`);
+    await expect(external).toHaveCount(6);
+    for (const link of await external.all()) {
+        await expect(link).toHaveAttribute("target", "_blank");
+        await expect(link).toHaveAttribute("rel", "noopener");
+        await expect(link).toContainText(shell.newTab);
+    }
+    for (const { label, href } of home.actions) {
+        await expect(page.locator(".brief").getByRole("link", { name: label })).toHaveAttribute("href", href);
+    }
+    await expect(page.getByRole("link", { name: home.credits.label })).toHaveAttribute("href", home.credits.href);
     expect(await page.locator("body").innerText()).not.toMatch(/\bv?\d+\.\d+/);
 
     await page.goto(MISSING_PATH);
@@ -137,19 +144,73 @@ test("search engines and social cards get the copy, the address and the image", 
     expect(await locations("/sitemap-0.xml")).toEqual([`${SITE_URL}/`]);
 });
 
+test("texts on translucent surfaces have contrast over the brightest wallpaper", async ({ page }) => {
+    await openAtRest(page, "/");
+    const poor = await page.evaluate(() => {
+        const [BRIGHTEST, MINIMUM] = [[45, 226, 255], 4.5];
+        const channels = (colour: string) => {
+            const [red, green, blue, alpha = 1] = colour.match(/[\d.]+/g)!.map(Number);
+            return { colour: [red, green, blue], alpha };
+        };
+        const mix = (top: number[], bottom: number[], alpha: number) =>
+            top.map((channel, i) => channel * alpha + bottom[i] * (1 - alpha));
+        const luminance = (colour: number[]) => {
+            const [red, green, blue] = colour.map(channel => {
+                const value = channel / 255;
+                return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+        };
+        for (const panel of document.querySelectorAll<HTMLElement>(".flyout")) panel.popover = "manual";
+        for (const panel of document.querySelectorAll<HTMLElement>(".flyout")) panel.showPopover();
+        return [...document.querySelectorAll<HTMLElement>(".taskbar, .pane, .brief")].flatMap(surface => {
+            const { backgroundColor } = getComputedStyle(surface);
+            const { colour, alpha } = channels(backgroundColor);
+            const background = mix(colour, BRIGHTEST, alpha);
+            return [...surface.querySelectorAll<HTMLElement>("*")]
+                .filter(
+                    element =>
+                        element.checkVisibility() &&
+                        [...element.childNodes].some(
+                            ({ nodeType, data }: Node & { data?: string }) => nodeType === 3 && data!.trim(),
+                        ) &&
+                        !element.closest(".hot, .line, .sr-only, [aria-current]"),
+                )
+                .flatMap(element => {
+                    const foreground = channels(getComputedStyle(element).color);
+                    let opacity = foreground.alpha;
+                    for (let parent = element; parent !== surface; parent = parent.parentElement!) {
+                        opacity *= Number(getComputedStyle(parent).opacity);
+                    }
+                    const text = mix(foreground.colour, background, opacity);
+                    const [low, high] = [luminance(text), luminance(background)].sort((a, b) => a - b);
+                    const contrast = (high + 0.05) / (low + 0.05);
+                    return contrast < MINIMUM ? [`${element.textContent.trim()}: ${contrast.toFixed(2)}`] : [];
+                });
+        });
+    });
+    expect([...new Set(poor)]).toEqual([]);
+});
+
 for (const [width, height] of [
     [1440, 900],
     [768, 1024],
     [360, 740],
 ]) {
-    test(`axe finds nothing at ${width}×${height} with any widget`, async ({ page }) => {
+    test(`axe finds nothing at ${width}×${height} with every window and panel`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await openAtRest(page, "/");
-        for (const i of widgets.keys()) {
-            await page.getByRole("radio").nth(i).check();
-            await expectOpenPopup(page, i);
+        await expectAccessible(page);
+        for (const { id } of widgets) await openWidget(page, id);
+        await expectAccessible(page);
+        for (const opener of await page.locator("[popovertarget]:visible").all()) {
+            await opener.click();
             await expectAccessible(page);
+            await page.keyboard.press("Escape");
         }
+        await iconOf(page, widgets[0].id).click({ button: "right" });
+        await expect(page.getByRole("menu")).toBeVisible();
+        await expectAccessible(page);
         await openAtRest(page, MISSING_PATH);
         await expectAccessible(page);
     });
@@ -160,10 +221,11 @@ for (const { preference, value, property } of [
     { preference: "prefers-contrast", value: "more", property: "borderTopColor" },
 ] as const) {
     test(`${preference} makes every translucent ${property} solid`, async ({ page }) => {
-        await page.goto("/");
+        await openAtRest(page, "/");
+        await startButton(page).click();
         const opacities = () =>
             page
-                .locator("main :not(.scene, .scene *, label)")
+                .locator(".taskbar, .taskbar *, .pane, .brief, .brief *")
                 .evaluateAll(
                     (elements, property) =>
                         elements.map(element =>

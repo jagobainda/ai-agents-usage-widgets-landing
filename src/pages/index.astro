@@ -2,15 +2,13 @@
 import IndexPage from "../components/pages/IndexPage.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { softwareJsonLd } from "../lib/seo";
-import { openPopupRule } from "../lib/widgets";
-import { getCollection, getEntry } from "astro:content";
+import { getEntry } from "astro:content";
 
 const page = await getEntry("pages", "index");
 if (!page) throw new Error("Missing pages/index entry — create src/content/pages/index.json");
-const { title, description, heading, script, lead, actions, note, demo, credits, ogImageAlt, noindex } = page.data;
-if (!note || !demo || !credits) throw new Error("pages/index needs note, demo and credits");
+const { title, description, heading, script, lead, actions, credits, ogImageAlt, noindex } = page.data;
+if (!credits) throw new Error("pages/index needs credits");
 
-const widgets = (await getCollection("widgets")).sort((a, b) => a.data.order - b.data.order);
 const [download, repository] = actions;
 const jsonLd = softwareJsonLd({
     name: heading.join(" "),
@@ -29,14 +27,5 @@ const jsonLd = softwareJsonLd({
     noindex={noindex}
     jsonLd={jsonLd}
 >
-    <style is:inline slot="head" set:html={openPopupRule(widgets.map(({ id }) => id))}></style>
-    <IndexPage
-        heading={heading}
-        script={script}
-        lead={lead}
-        actions={actions}
-        note={note}
-        demo={demo}
-        widgets={widgets}
-    />
+    <IndexPage heading={heading} script={script} lead={lead} actions={actions} credits={credits} />
 </BaseLayout>

@@ -31,7 +31,6 @@ export default defineConfig({
         font("Orbitron", "--font-orbitron", [700, 900], "sans-serif"),
         font("Mr Dafoe", "--font-mr-dafoe", [400], "cursive"),
         font("Rajdhani", "--font-rajdhani", [500, 600], "sans-serif"),
-        font("Share Tech Mono", "--font-share-tech-mono", [400], "monospace"),
     ],
     vite: {
         plugins: [tailwindcss()],

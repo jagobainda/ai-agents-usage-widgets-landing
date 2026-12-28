@@ -1,22 +1,25 @@
 ---
+import NewTabLink from "./NewTabLink.astro";
+
 interface Props {
     href: string;
     variant: "hot" | "line";
 }
 
 const { href, variant } = Astro.props;
+const Link = href.startsWith("https:") ? NewTabLink : "a";
 ---
 
-<a
+<Link
     class:list={[
         "grid min-h-11 flex-auto place-items-center px-[.5625rem] text-center font-display text-[.8125rem] leading-tight font-bold tracking-[.08em] uppercase lg:min-h-12 lg:flex-none lg:px-6 lg:text-sm",
         "outline-offset-3 outline-ice transition-shadow duration-200 focus-visible:outline-2",
-        variant,
+        variant === "hot" ? "hot" : "line",
     ]}
     {href}
 >
     <slot />
-</a>
+</Link>
 
 <style>
     .hot {

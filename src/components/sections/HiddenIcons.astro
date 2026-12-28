@@ -1,0 +1,39 @@
+---
+import { Icon } from "astro-icon/components";
+import Flyout from "../ui/Flyout.astro";
+
+interface Props {
+    label: string;
+    wallpaper: string;
+}
+
+const { label, wallpaper } = Astro.props;
+---
+
+<Flyout id="hidden-icons" label={label} align="opener">
+    <div class="pane p-1">
+        <button
+            class="control wallpaper grid size-10 place-items-center"
+            aria-label={wallpaper}
+            aria-pressed="false"
+            data-tooltip={wallpaper}
+            data-wallpaper-switch
+        >
+            <Icon name="wallpaper" class="size-4" />
+        </button>
+    </div>
+</Flyout>
+
+<style>
+    .wallpaper[aria-pressed="true"] {
+        color: var(--color-cyan);
+    }
+
+    @media (forced-colors: active) {
+        .wallpaper[aria-pressed="true"] {
+            color: HighlightText;
+            background: Highlight;
+            forced-color-adjust: none;
+        }
+    }
+</style>

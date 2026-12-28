@@ -1,0 +1,154 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { Icon } from "astro-icon/components";
+import Flyout from "../ui/Flyout.astro";
+
+interface Props {
+    copy: CollectionEntry<"desktop">["data"]["quickSettings"];
+}
+
+const { copy } = Astro.props;
+const switches = [
+    { icon: "wallpaper", label: copy.wallpaper, "data-wallpaper-switch": true },
+    { icon: "scanlines", label: copy.scanlines, "data-scanlines-switch": true },
+];
+---
+
+<Flyout id="quick-settings" label={copy.label} align="end" class="w-90">
+    <div class="pane max-h-[inherit] overflow-auto px-6 pt-5.75 pb-7.5">
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-3">
+            {switches.map(({ icon, label, ...hook }) => (
+                <div class="text-center text-xs">
+                    <button
+                        class="tile grid h-12 w-full place-items-center rounded-sm border border-(--line)"
+                        aria-labelledby={`switch-${icon}`}
+                        aria-pressed="true"
+                        {...hook}
+                    >
+                        <Icon name={icon} class="size-4" />
+                    </button>
+                    <p id={`switch-${icon}`} class="pt-2 pb-1">
+                        {label}
+                    </p>
+                </div>
+            ))}
+        </div>
+        <label class="mt-3 flex min-h-10 items-center gap-4">
+            <Icon name="brightness" class="size-4" />
+            <span class="sr-only">{copy.brightness}</span>
+            <input class="slider min-w-0 flex-1" type="range" min="0" max="100" value="100" data-brightness />
+        </label>
+    </div>
+</Flyout>
+
+<script>
+    import "../../scripts/settings";
+</script>
+
+<style>
+    .tile {
+        outline: 2px solid transparent;
+        outline-offset: 2px;
+        background: var(--hover);
+        cursor: default;
+    }
+
+    .tile:hover {
+        background: rgb(255 255 255 / 0.12);
+    }
+
+    .tile[aria-pressed="true"] {
+        border-color: transparent;
+        color: var(--color-night);
+        background: var(--color-cyan);
+    }
+
+    .tile[aria-pressed="true"]:hover {
+        background: color-mix(in srgb, var(--color-cyan) 90%, var(--color-panel));
+    }
+
+    .tile:active {
+        opacity: 0.8;
+    }
+
+    .tile:focus-visible,
+    .slider:focus-visible {
+        outline-color: var(--color-ice);
+    }
+
+    .slider {
+        --level: 100%;
+        --thumb: 1.125rem;
+        height: 2rem;
+        outline: 2px solid transparent;
+        border-radius: 0.25rem;
+        appearance: none;
+        background: linear-gradient(
+                90deg,
+                var(--color-cyan) calc((100% - var(--thumb)) * var(--level) + var(--thumb) / 2),
+                rgb(255 255 255 / 0.545) 0
+            )
+            center / 100% 0.25rem no-repeat;
+    }
+
+    .slider::-webkit-slider-thumb {
+        width: var(--thumb);
+        height: var(--thumb);
+        border: 1px solid rgb(0 0 0 / 0.2);
+        border-radius: 50%;
+        appearance: none;
+        background: radial-gradient(circle, var(--color-cyan) var(--dot), transparent calc(var(--dot) + 0.5px)) #453a5c;
+        transition: --dot 250ms cubic-bezier(0, 0, 0, 1);
+    }
+
+    .slider::-moz-range-thumb {
+        box-sizing: border-box;
+        width: var(--thumb);
+        height: var(--thumb);
+        border: 1px solid rgb(0 0 0 / 0.2);
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--color-cyan) var(--dot), transparent calc(var(--dot) + 0.5px)) #453a5c;
+        transition: --dot 250ms cubic-bezier(0, 0, 0, 1);
+    }
+
+    .slider:hover {
+        --dot: 0.4375rem;
+    }
+
+    .slider:active {
+        --dot: 0.27rem;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .tile {
+            transition:
+                background-color 83ms,
+                opacity 83ms;
+        }
+    }
+
+    @media (forced-colors: active) {
+        .tile[aria-pressed="true"] {
+            color: HighlightText;
+            background: Highlight;
+            forced-color-adjust: none;
+        }
+
+        .slider {
+            appearance: auto;
+            background: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: auto;
+        }
+    }
+</style>
+
+<style is:global>
+    @property --dot {
+        syntax: "<length>";
+        inherits: true;
+        initial-value: 6px;
+    }
+</style>

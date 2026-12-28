@@ -40,7 +40,7 @@ export function auditLayout(page: Page) {
         };
         const isOnPanel = (element: Element): boolean =>
             opacityOf(getComputedStyle(element).backgroundColor) >= READABLE_PANEL ||
-            (!element.matches("main") && isOnPanel(element.parentElement!));
+            (element !== document.body && isOnPanel(element.parentElement!));
         const textNodes = (element: Element) =>
             [...element.childNodes].filter(({ nodeType, textContent }) => nodeType === 3 && textContent?.trim());
         const linesOf = (element: Element) =>
@@ -67,7 +67,7 @@ export function auditLayout(page: Page) {
                 .trim()
                 .replace(/\s+/g, " ") || element.className;
 
-        const visible = [...document.querySelectorAll("main *")].filter(
+        const visible = [...document.querySelectorAll("body *")].filter(
             element =>
                 element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
                 !element.closest("[aria-hidden], .sr-only"),
@@ -103,11 +103,13 @@ export function auditLayout(page: Page) {
     });
 }
 
+const CROWN_HEIGHT = 96;
+
 export async function titleInk(page: Page, line: "chrome" | "script") {
     const style = await page.addStyleTag({
         content: `
             body { background: #fff !important; }
-            main * { visibility: hidden !important; }
+            body * { visibility: hidden !important; }
             h1 .${line} {
                 visibility: visible !important;
                 background: none !important;
@@ -118,26 +120,39 @@ export async function titleInk(page: Page, line: "chrome" | "script") {
     });
     const image = (await page.screenshot({ fullPage: true })).toString("base64");
     await style.evaluate(element => (element as HTMLElement).remove());
-    return page.evaluate(async image => {
-        const picture = new Image();
-        picture.src = `data:image/png;base64,${image}`;
-        await picture.decode();
-        const { width, height } = picture;
-        const canvas = document.createElement("canvas");
-        Object.assign(canvas, { width, height });
-        const context = canvas.getContext("2d")!;
-        context.drawImage(picture, 0, 0);
-        const { data } = context.getImageData(0, 0, width, height);
-        const ink = { left: width, right: 0, top: height, bottom: 0 };
-        for (let i = 0; i < width * height; i++) {
-            if (data[i * 4] > 128) continue;
-            const x = i % width;
-            const y = Math.floor(i / width);
-            ink.left = Math.min(ink.left, x);
-            ink.right = Math.max(ink.right, x + 1);
-            ink.top = Math.min(ink.top, y);
-            ink.bottom = Math.max(ink.bottom, y + 1);
-        }
-        return ink;
-    }, image);
+    return page.evaluate(
+        async ({ image, CROWN_HEIGHT }) => {
+            const picture = new Image();
+            picture.src = `data:image/png;base64,${image}`;
+            await picture.decode();
+            const { width, height } = picture;
+            const canvas = document.createElement("canvas");
+            Object.assign(canvas, { width, height });
+            const context = canvas.getContext("2d")!;
+            context.drawImage(picture, 0, 0);
+            const { data } = context.getImageData(0, 0, width, height);
+            const view = document.querySelector<SVGSVGElement>("svg.view")!.getScreenCTM()!;
+            const disc = document.querySelector<SVGCircleElement>("#sun-disc circle")!;
+            const centre = new DOMPoint(disc.cx.baseVal.value, disc.cy.baseVal.value).matrixTransform(view);
+            const radius = disc.r.baseVal.value * view.a;
+            const palm = document.querySelector<SVGPathElement>("#palm-0")!;
+            const crownEnd = new DOMPoint(0, palm.getBBox().y + CROWN_HEIGHT).matrixTransform(view).y;
+            context.setTransform(view);
+            const shape = new Path2D(palm.getAttribute("d")!);
+            const ink = { left: width, right: 0, top: height, bottom: 0, toDisc: Infinity, onCrown: 0 };
+            for (let i = 0; i < width * height; i++) {
+                if (data[i * 4] > 128) continue;
+                const x = i % width;
+                const y = Math.floor(i / width);
+                ink.left = Math.min(ink.left, x);
+                ink.right = Math.max(ink.right, x + 1);
+                ink.top = Math.min(ink.top, y);
+                ink.bottom = Math.max(ink.bottom, y + 1);
+                ink.toDisc = Math.min(ink.toDisc, Math.hypot(x - centre.x, y - centre.y) - radius);
+                if (y < crownEnd && context.isPointInPath(shape, x, y)) ink.onCrown++;
+            }
+            return ink;
+        },
+        { image, CROWN_HEIGHT },
+    );
 }

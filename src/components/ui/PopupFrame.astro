@@ -1,25 +1,26 @@
 ---
 interface Props {
     title: string;
+    titleId?: string;
     accent: string;
 }
 
-const { title, accent } = Astro.props;
+const { title, titleId, accent } = Astro.props;
 ---
 
 <div
-    class="frame border border-(--accent) bg-window font-windows font-normal text-window-text"
+    class="flex min-h-0 flex-col border border-(--accent) bg-window font-windows font-normal text-window-text"
     style={{ "--accent": accent }}
 >
-    <p class="flex min-h-7 items-center gap-2.5 bg-window-bar px-2.5 text-[.8125rem] font-bold lg:min-h-9 lg:text-[.8333rem]">
-        <slot name="logo" />
-        {title}
-    </p>
+    <div class="titlebar flex min-h-9 shrink-0 bg-window-bar pl-2.5 select-none" data-titlebar>
+        <p
+            id={titleId}
+            class="flex min-w-0 flex-1 items-center gap-[.6875rem] text-[.8333rem] leading-tight font-bold break-words"
+        >
+            <slot name="logo" />
+            <span class="relative top-px min-w-0">{title}</span>
+        </p>
+        <slot name="buttons" />
+    </div>
     <slot />
 </div>
-
-<style>
-    .frame {
-        box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
-    }
-</style>

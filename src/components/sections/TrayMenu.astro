@@ -1,0 +1,83 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+    copy: CollectionEntry<"desktop">["data"]["menu"];
+}
+
+const { copy } = Astro.props;
+---
+
+<div
+    class="tray-menu m-0 min-w-44 rounded-sm border p-0.5 font-windows text-xs font-normal text-ink outline-none"
+    role="menu"
+    tabindex="-1"
+    popover="manual"
+    data-tray-menu
+>
+    <button class="font-bold" role="menuitem" tabindex="-1" data-command="open">
+        {copy.details}
+    </button>
+    <button role="menuitem" tabindex="-1" data-command="refresh">
+        {copy.refresh}
+    </button>
+    <hr />
+    <button role="menuitem" tabindex="-1" data-command="quit">
+        {copy.quit}
+    </button>
+</div>
+
+<style>
+    .tray-menu {
+        inset: auto;
+        border-color: #8a7ab0;
+        background: #251640;
+        box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.35);
+        user-select: none;
+    }
+
+    button {
+        display: block;
+        width: 100%;
+        height: 1.375rem;
+        padding: 0 1.5rem 0 2.25rem;
+        outline: none;
+        text-align: left;
+        cursor: default;
+    }
+
+    button:focus {
+        background: #4b3478;
+    }
+
+    button:focus-visible {
+        outline: 1px solid var(--color-ice);
+        outline-offset: -1px;
+    }
+
+    hr {
+        height: 1px;
+        margin: 0.25rem 0.375rem;
+        border: 0;
+        background: #4a3a6b;
+    }
+
+    @media (pointer: coarse) {
+        button {
+            height: 2.75rem;
+            font-size: 0.875rem;
+        }
+    }
+
+    @media (forced-colors: active) {
+        button:focus {
+            color: HighlightText;
+            background: Highlight;
+            forced-color-adjust: none;
+        }
+
+        hr {
+            background: CanvasText;
+        }
+    }
+</style>

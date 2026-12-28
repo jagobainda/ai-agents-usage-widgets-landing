@@ -1,0 +1,111 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { Icon } from "astro-icon/components";
+import Flyout from "../ui/Flyout.astro";
+
+interface Props {
+    copy: CollectionEntry<"desktop">["data"]["notifications"];
+}
+
+const { copy } = Astro.props;
+---
+
+<Flyout id="calendar" label={copy.label} align="end" class="pointer-events-none! w-84">
+    <div class="flex max-h-[inherit] flex-col gap-3 *:pointer-events-auto">
+        <section class="pane flex min-h-24 flex-[0_1_14.5rem] flex-col px-4 py-3">
+            <h2 class="leading-5 font-semibold">{copy.title}</h2>
+            <p class="m-auto text-muted">{copy.empty}</p>
+        </section>
+        <section class="pane min-h-0 shrink overflow-auto" aria-label={copy.calendar} data-calendar>
+            <div class="flex items-center justify-between py-2.5 pr-3 pl-4">
+                <h2 class="leading-5" data-long-date></h2>
+                <button
+                    class="control fold grid size-7 place-items-center"
+                    aria-label={copy.collapse}
+                    aria-expanded="true"
+                    aria-controls="month"
+                    data-collapse
+                >
+                    <Icon name="chevron" class="size-3" />
+                </button>
+            </div>
+            <div id="month" class="border-t border-(--line) px-0.75 pt-1 pb-3.75">
+                <div class="flex items-center gap-1 pr-2 pl-3">
+                    <h3 class="flex-1 leading-5 font-semibold" aria-live="polite" data-month></h3>
+                    <button class="control grid h-9 w-8.5 place-items-center" aria-label={copy.previous} data-step="-1">
+                        <Icon name="triangle" class="size-3.5" />
+                    </button>
+                    <button class="control grid h-9 w-8.5 place-items-center" aria-label={copy.next} data-step="1">
+                        <Icon name="triangle" class="size-3.5 rotate-180" />
+                    </button>
+                </div>
+                <div class="overflow-clip">
+                    <table class="w-full table-fixed text-center">
+                        <thead class="text-xs">
+                            <tr data-weekdays></tr>
+                        </thead>
+                        <tbody data-days></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</Flyout>
+
+<script>
+    import "../../scripts/calendar";
+</script>
+
+<style is:global>
+    [data-calendar] th {
+        height: 3.875rem;
+        padding: 0 0 0.9375rem;
+        vertical-align: bottom;
+        font-weight: 600;
+    }
+
+    [data-calendar] td {
+        height: 2.625rem;
+        padding: 0;
+    }
+
+    [data-calendar] td.outside {
+        color: rgb(255 255 255 / 0.74);
+    }
+
+    [data-calendar] time {
+        display: grid;
+        width: min(2.5rem, 100%);
+        aspect-ratio: 1;
+        margin: auto;
+        place-items: center;
+        border-radius: 50%;
+    }
+
+    [data-calendar] [aria-current] time {
+        color: var(--color-night);
+        background: var(--color-cyan);
+    }
+
+    [data-calendar] .fold svg {
+        rotate: 180deg;
+    }
+
+    [data-calendar] .fold[aria-expanded="false"] svg {
+        rotate: 0deg;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        [data-calendar] .fold svg {
+            transition: rotate 250ms cubic-bezier(0.55, 0, 0, 1);
+        }
+    }
+
+    @media (forced-colors: active) {
+        [data-calendar] [aria-current] time {
+            color: HighlightText;
+            background: Highlight;
+            forced-color-adjust: none;
+        }
+    }
+</style>
