@@ -13,6 +13,7 @@ const RASTER_SOURCE = /data:(image|video)|createImageBitmap|createPattern|drawIm
 const VANISHING_POINT = [324, 235];
 const NEAREST = 9;
 const PALM_LEAN = 1.5;
+const SECONDS_PER_ROW = 0.9;
 const landscape = createLandscape(relief);
 const frontHill = mountains.find(({ name }) => name === "front")!.crest;
 const phases = (step: number) => Array.from({ length: Math.round(CYCLE / step) }, (_, i) => i * step);
@@ -216,6 +217,26 @@ test("each palm appears far away inside the haze and leaves by its side", () => 
     expect(Math.max(...arrivals)).toBeLessThan(0.001);
 });
 
+test("the light of the crests is there from the first frame and travels with the ground", () => {
+    const lit = (travelled: number) => hillsAt(travelled).filter(({ crest }) => crest.length);
+    const first = lit(0);
+    for (const side of [0, 1]) {
+        const lights = first.filter(strip => strip.side === side).flatMap(({ crest }) => crest);
+        expect(Math.max(...lights.map(([, , light]) => light!))).toBeGreaterThan(0.8);
+    }
+    for (const rows of [0.4, 1.3, 2.9])
+        for (const { side, depth, line, crest } of first) {
+            const later = lit(rows).find(strip => strip.side === side && Math.abs(depth - rows - strip.depth) < 1e-6)!;
+            const tilts = tiltsOf(side, depth)!;
+            crest.forEach(([x], i) => {
+                const node = line.findIndex(([nodeX]) => nodeX === x);
+                const at = depth + tilts[node];
+                const [expected] = nearer(line[node], at / (at - rows));
+                expect(later.crest[i][0]).toBeCloseTo(expected, 6);
+            });
+        }
+});
+
 test("palms and hill lines only clear as they come closer", () => {
     for (const travelled of phases(CYCLE / 9))
         for (const list of [
@@ -325,7 +346,7 @@ test.describe("frame by frame", () => {
     test("the landscape has no seam between one cycle and the next", async ({ page }) => {
         await page.goto("/");
         await expect(wallpaper(page)).toHaveAttribute("data-wallpaper", "running");
-        const [cycle, instant] = [CYCLE * 900, 0.01];
+        const [cycle, instant] = [CYCLE * SECONDS_PER_ROW * 1000, 0.01];
         await tick(page, cycle);
         const start = await page.locator(".scene canvas").evaluateHandle((canvas: HTMLCanvasElement) => {
             const ink = () => canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -340,6 +361,26 @@ test.describe("frame by frame", () => {
         expect(await changeAfter(cycle / 2)).toBeGreaterThan(10);
         expect(await changeAfter(cycle / 2 - instant)).toBeLessThan(0.1);
         expect(await changeAfter(2 * instant)).toBeLessThan(0.1);
+    });
+
+    test("the crest under the right palm shines on the screen while it moves", async ({ page }) => {
+        await page.goto("/");
+        await expect(wallpaper(page)).toHaveAttribute("data-wallpaper", "running");
+        let shown = 0;
+        for (const travelled of [0.01, 1.5, 3]) {
+            await tick(page, (travelled - shown) * SECONDS_PER_ROW * 1000);
+            shown = travelled;
+            const { line, crest } = hillsAt(travelled)
+                .filter(({ side, crest }) => side && crest.length)
+                .at(-1)!;
+            const at = line.find(([x]) => x === crest[2][0])!;
+            const green = await page.locator(".scene canvas").evaluate((canvas: HTMLCanvasElement, [x, y]) => {
+                const context = canvas.getContext("2d")!;
+                const { a, d, e, f } = context.getTransform();
+                return context.getImageData(Math.round(a * x + e), Math.round(d * y + f), 1, 1).data[1];
+            }, at);
+            expect(green).toBeGreaterThan(190);
+        }
     });
 
     test("the hills hide what is behind them from the moment they appear", async ({ page }) => {
@@ -361,7 +402,7 @@ test.describe("frame by frame", () => {
         });
         await page.goto("/");
         await expect(wallpaper(page)).toHaveAttribute("data-wallpaper", "running");
-        for (let i = 0; i < 30; i++) await tick(page, (CYCLE * 900) / 30);
+        for (let i = 0; i < 30; i++) await tick(page, (CYCLE * SECONDS_PER_ROW * 1000) / 30);
         const [hills, seeThrough] = await page.evaluate(() => {
             const counted = window as unknown as { hills: number; seeThrough: number };
             return [counted.hills, counted.seeThrough];
