@@ -8,5 +8,5 @@ above the sun for the whole title.
 Two alternatives were tried and discarded. A title small enough to end before the sun lost most of its presence. With the script
 under "USAGE", it touched the crown of the big palm at 16:9.
 
-Below 40 rem of height there is no free sky, so the title rests on the card over a soft shadow. The 404 page follows the same
-rule.
+Below 40 rem of height there is no free sky, so the title rests on the card over a soft shadow. The 404 page
+keeps the title over the sun with its script beside it.
