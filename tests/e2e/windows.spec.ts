@@ -359,7 +359,7 @@ test("the tooltip never separates a period from its percentage nor leaves a dot 
     expect(lines).toEqual([1, 1, 1, 1]);
     const { rows, height } = await tooltip(page).evaluate(box => ({
         rows: box.textContent!.split("\n").length,
-        height: box.offsetHeight,
+        height: box.getBoundingClientRect().height,
     }));
     expect(height).toBe(16 * rows + 16);
 });
