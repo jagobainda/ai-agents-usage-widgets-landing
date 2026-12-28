@@ -245,7 +245,7 @@ export type Ink = string | Stop[];
 
 const bell = (distance: number) => 1 / (1 + Math.exp(-1.702 * distance));
 
-export function glow(width: number, blur: number, opacity: number, steps: number) {
+function glow(width: number, blur: number, opacity: number, steps: number) {
     const reach = width / 2 + 2.2 * blur;
     const lightAt = (distance: number) =>
         opacity * (bell((distance + width / 2) / blur) - bell((distance - width / 2) / blur));

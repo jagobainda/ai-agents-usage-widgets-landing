@@ -1,15 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import shell from "../../src/content/desktop/shell.json" with { type: "json" };
 import { createLandscape, roadRows } from "../../src/lib/landscape";
-import { CYCLE, HORIZON, ROW } from "../../src/lib/perspective";
+import { CYCLE, HORIZON, ROW, VANISHING_POINT } from "../../src/lib/perspective";
 import { relief } from "../../src/lib/relief";
 import { grove, mountains, palms, SCENE } from "../../src/lib/scenery";
+import { setTextSize } from "./layout";
 
 const PATHS = ["/", "/this-page-does-not-exist"];
 const RASTER_FILE = /\.(avif|bmp|gif|jpe?g|png|webp|mp4|webm|ogv|mov)\b/i;
 const RASTER_SOURCE = /data:(image|video)|createImageBitmap|createPattern|drawImage|new Image\b/i;
 
-const VANISHING_POINT = [324, 235];
 const NEAREST = 9;
 const PALM_LEAN = 1.5;
 const SECONDS_PER_ROW = 0.9;
@@ -96,12 +96,15 @@ for (const path of PATHS) {
         await expect(scene.locator("img, picture, video, image, feImage, object, embed, iframe")).toHaveCount(0);
         expect(await scene.evaluate(element => element.outerHTML)).not.toMatch(RASTER_SOURCE);
         const styled = await scene.evaluate(element =>
-            [...document.querySelectorAll("html, body, main"), element, ...element.querySelectorAll("*")].flatMap(
-                node =>
-                    [undefined, "::before", "::after"].flatMap(pseudo => {
-                        const style = getComputedStyle(node, pseudo);
-                        return [style.backgroundImage, style.maskImage, style.borderImageSource, style.content];
-                    }),
+            [
+                ...document.querySelectorAll("html, body, main, [data-desktop], .dim"),
+                element,
+                ...element.querySelectorAll("*"),
+            ].flatMap(node =>
+                [undefined, "::before", "::after"].flatMap(pseudo => {
+                    const style = getComputedStyle(node, pseudo);
+                    return [style.backgroundImage, style.maskImage, style.borderImageSource, style.content];
+                }),
             ),
         );
         expect(styled.filter(value => /url\((?!"#)/.test(value))).toEqual([]);
@@ -517,6 +520,31 @@ test("the road stays aligned with the scenery at any size and pixel ratio", asyn
             )
             .toBe(true);
     }
+});
+
+test("the landscape follows the scenery when the browser text grows", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const offset = () =>
+        page.locator(".scene").evaluate(scene => {
+            const { f, d } = scene.querySelector("canvas")!.getContext("2d")!.getTransform();
+            return Math.abs(scene.querySelector("svg")!.getBoundingClientRect().bottom - f - d * 321);
+        });
+    expect(await offset()).toBeLessThan(1);
+    const { bottom } = await page
+        .locator(".scene svg")
+        .first()
+        .evaluate(view => view.getBoundingClientRect());
+    await setTextSize(page, 32);
+    await expect
+        .poll(() =>
+            page
+                .locator(".scene svg")
+                .first()
+                .evaluate(view => view.getBoundingClientRect().bottom),
+        )
+        .toBeLessThan(bottom - 40);
+    await expect.poll(offset).toBeLessThan(1);
 });
 
 test.describe("without JavaScript", () => {

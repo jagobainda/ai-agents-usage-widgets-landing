@@ -186,6 +186,7 @@ export function toggleWallpaper(running = !wanted) {
 
 document.addEventListener("visibilitychange", update);
 reducedMotion.addEventListener("change", ({ matches }) => matches && toggleWallpaper(false));
-new ResizeObserver(resize).observe(canvas);
+const observer = new ResizeObserver(resize);
+[canvas, document.querySelector(".taskbar")!].forEach(box => observer.observe(box));
 resize();
 update();
