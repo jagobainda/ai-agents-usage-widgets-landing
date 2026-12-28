@@ -12,13 +12,21 @@ palms and their glow. The stars of the extra sky come from fixed noise, because 
 
 The sky, sun, mountains and front hill are SVG made at build time and never move. The road, the hills and the palms are
 one world that comes towards the viewer. Rows that slide over a fixed outline were tried first and looked wrong, because
-hills that keep their outline do not seem to come closer. `src/lib/landscape.ts` gives each traced row of the hills a
-depth, measured in rows of the road from the vanishing point, and turns its points into world coordinates. Each frame
-takes the same distance from every depth and projects the points again, so the first frame is the traced drawing itself.
-The world repeats every 56 rows, about 50 seconds. The rows between the nearest traced hill and the next cycle, and the
-points hidden behind another hill or beyond the edges, were filled in with smooth values. Beyond the crest of the
-road the ground sinks, so that new hills and palms rise from behind it instead of fading in. Rows of the near hills would
+hills that keep their outline do not seem to come closer. Ground that sinks beyond the horizon was tried next: hills
+swelled and palms rose out of the floor. So `src/lib/landscape.ts` uses pure perspective and nothing else. Each traced
+point becomes a point of the world, at a depth measured in rows of the road, and each frame takes the same distance from
+every depth and projects it again. Every point leaves the vanishing point in a straight line, and the first frame is the
+traced drawing itself. A test follows points and palms to keep it so. The world repeats every 90 rows, 81 seconds.
+
+New hills and palms start small and far away, behind the front hill, and a haze clears as they come closer. Palms also
+come out in front of the front hill little by little before they reach the edge of the road. Rows of the near hills would
 crowd together in the distance, so two of every three fade in as they come closer.
+
+The tracing only holds the ground that the first frame shows. The rest comes from a floor and a few round hills listed
+in `terrain.ts`, joined smoothly to the traced points. Ground that the first frame must not show is lowered until the
+nearer crests cover it, and the lowering spreads over the neighbours to avoid steps. Four more palms than the reference
+has wait beyond the haze, so that both sides always show one, also on a phone. The mountains continue below the hills
+that cover them at first, because those hills move away.
 
 Each palm belongs to one depth. It grows from the vanishing point as a flat shape, which keeps its outline, and leaves by
 its side. Its lines thicken more slowly than the shape, so that near palms stay fine.

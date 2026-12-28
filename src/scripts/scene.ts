@@ -1,9 +1,10 @@
 import type { Stop } from "../lib/terrain";
 import { CYCLE, landscape, road, roadInk, roadRows, tones, type StandingPalm, type Strip } from "../lib/landscape";
-import { CROWN_REACH, palmCrown, palms, palmStyles, terrainGlow, type Ink } from "../lib/scenery";
+import { CROWN_REACH, mountains, palmCrown, palms, palmStyles, terrainGlow, type Ink } from "../lib/scenery";
 
 const SECONDS_PER_ROW = 0.9;
 const MAX_RESOLUTION = 2;
+const SKY = 5000;
 
 const root = document.documentElement;
 const scene = document.querySelector<HTMLElement>("[data-scene]")!;
@@ -31,6 +32,10 @@ const down = (ink: Ink) =>
 const inks = tones.map(side => side.map(({ ink, fill }) => ({ ink: across(ink), fill: across(fill) })));
 const [surfaceInk, rowInk, shadeInk] = [roadInk.surface, roadInk.row, roadInk.shade].map(down);
 const roadShape = new Path2D(road);
+const frontHill = new Path2D(mountains.find(({ name }) => name === "front")!.body);
+const aroundFrontHill = new Path2D();
+aroundFrontHill.rect(-SKY, -SKY, 2 * SKY, 2 * SKY);
+aroundFrontHill.addPath(frontHill);
 const palmShapes = palms.map(({ outline, size, crown: [x, y, radius] }) => ({
     outline: new Path2D(outline),
     body: down(palmStyles[size].body),
@@ -74,11 +79,17 @@ function drawRoad() {
     context.restore();
 }
 
-function drawStrip({ side, line, nearer, rails, tone, lineOpacity, railOpacity, crest }: Strip) {
+function drawStrip({ side, line, nearer, rails, tone, haze, lineOpacity, railOpacity, crest }: Strip) {
     const { ink, fill } = inks[side][tone];
     const ground = new Path2D();
     trace(ground, [...line, ...nearer.toReversed().map(([x, y]): [number, number] => [x, y + 0.6])]);
     context.globalAlpha = 1;
+    if (haze < 1) {
+        context.globalCompositeOperation = "destination-out";
+        context.fill(ground);
+        context.globalCompositeOperation = "source-over";
+    }
+    context.globalAlpha = haze;
     context.fillStyle = fill;
     context.fill(ground);
     const row = new Path2D();
@@ -86,37 +97,44 @@ function drawStrip({ side, line, nearer, rails, tone, lineOpacity, railOpacity, 
     const sides = new Path2D();
     rails.forEach((shown, i) => shown && trace(sides, [line[i], nearer[i]]));
     for (const { width, opacity } of terrainGlow) {
-        stroke(sides, ink, width, opacity * railOpacity);
-        if (lineOpacity) stroke(row, ink, width, opacity * lineOpacity);
+        stroke(sides, ink, width, opacity * railOpacity * haze);
+        if (lineOpacity) stroke(row, ink, width, opacity * lineOpacity * haze);
     }
-    if (crest) stroke(row, ink, 1.1, 0.85);
+    if (crest) stroke(row, ink, 1.1, 0.85 * haze);
 }
 
-function drawPalm({ index, scale, x, y }: StandingPalm) {
-    const { outline, body, crown, lines } = palmShapes[index];
-    const [centreX, centreY, radius] = palms[index].crown;
+function drawPalm({ palm, scale, x, y }: StandingPalm, light: number) {
+    const { outline, body, crown, lines } = palmShapes[palm];
+    const [centreX, centreY, radius] = palms[palm].crown;
     const reach = radius * CROWN_REACH;
     const thickness = scale ** -0.35;
     context.save();
     context.transform(scale, 0, 0, scale, x, y);
-    context.globalAlpha = 1;
+    context.globalAlpha = light;
     context.fillStyle = body;
     context.fill(outline);
     lines.forEach(({ ink, width, opacity, shift: [right, below] }, i) => {
         if (i === lines.length - 3) {
-            context.globalAlpha = palmStyles[palms[index].size].crown;
+            context.globalAlpha = palmStyles[palms[palm].size].crown * light;
             context.fillStyle = crown;
             context.fillRect(centreX - reach, centreY - reach, 2 * reach, 2 * reach);
         }
         context.save();
         context.translate(right * thickness, below * thickness);
-        stroke(outline, ink, width * thickness, opacity);
+        stroke(outline, ink, width * thickness, opacity * light);
         context.restore();
     });
     context.restore();
 }
 
-const drawItem = (item: Strip | StandingPalm) => ("line" in item ? drawStrip(item) : drawPalm(item));
+function within(shape: Path2D, paint: () => void) {
+    context.save();
+    context.clip(shape, "evenodd");
+    paint();
+    context.restore();
+}
+
+const drawItem = (item: Strip | StandingPalm) => ("line" in item ? drawStrip(item) : drawPalm(item, item.haze));
 
 function draw() {
     context.save();
@@ -124,7 +142,10 @@ function draw() {
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.restore();
     const { beyond, ahead } = landscape(travelled);
-    beyond.forEach(drawItem);
+    within(aroundFrontHill, () => beyond.forEach(drawItem));
+    within(frontHill, () =>
+        beyond.forEach(item => "palm" in item && item.clear > 0 && drawPalm(item, item.haze * item.clear)),
+    );
     drawRoad();
     ahead.forEach(drawItem);
 }

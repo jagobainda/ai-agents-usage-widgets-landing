@@ -388,9 +388,9 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
             </g>
             {ground.map((item, i) => {
                 if (!("line" in item)) {
-                    const { size, crown } = palms[item.index];
+                    const { size, crown } = palms[item.palm];
                     const { body, lines, crown: crownOpacity } = palmStyles[size];
-                    const href = `#palm-${item.index}`;
+                    const href = `#palm-${item.palm}`;
                     const tubes = lines.map(({ ink, width, opacity, shift }) => (
                         <use
                             href={href}

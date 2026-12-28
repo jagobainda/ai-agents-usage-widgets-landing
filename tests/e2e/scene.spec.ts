@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { ModuleKind, transpileModule } from "typescript";
-import { CYCLE, landscape, roadRows } from "../../src/lib/landscape";
-import { palms, SCENE } from "../../src/lib/scenery";
+import { CYCLE, HORIZON as HORIZON_DEPTH, landscape, roadRows } from "../../src/lib/landscape";
+import { grove, palms, SCENE } from "../../src/lib/scenery";
 
 const PATHS = ["/", "/this-page-does-not-exist"];
 const RASTER_FILE = /\.(avif|bmp|gif|jpe?g|png|webp|mp4|webm|ogv|mov)\b/i;
@@ -10,6 +10,8 @@ const RASTER_SOURCE = /data:(image|video)|createImageBitmap|createPattern|drawIm
 
 const VANISHING_POINT = [324, 235];
 const HORIZON = 256.4;
+const NEAREST = 9;
+const PALM_LEAN = 1.5;
 const phases = (step: number) => Array.from({ length: Math.round(CYCLE / step) }, (_, i) => i * step);
 const heightAt = (line: [number, number][], x: number) => {
     const next = line.findIndex((point, i) => i && (point[0] - x) * (line[i - 1][0] - x) <= 0);
@@ -18,15 +20,22 @@ const heightAt = (line: [number, number][], x: number) => {
     return fromY + ((toY - fromY) * (x - fromX)) / (toX - fromX || 1);
 };
 const corners = (outline: string) => outline.match(/-?[\d.]+ -?[\d.]+/g)!.map(pair => pair.split(" ").map(Number));
-const palmsOf = (travelled: number) => {
+const itemsAt = (travelled: number) => {
     const { beyond, ahead } = landscape(travelled);
-    return [...beyond, ...ahead]
-        .flatMap(item => ("line" in item ? [] : [item]))
-        .sort((a, b) => a.index - b.index)
-        .map(({ index, scale, x, y }) =>
-            corners(palms[index].outline).map(([px, py]) => [x + px * scale, y + py * scale]),
-        );
+    return [...beyond, ...ahead].filter(({ haze }) => haze > 0);
 };
+const hillsAt = (travelled: number) => itemsAt(travelled).flatMap(item => ("line" in item ? [item] : []));
+const palmsAt = (travelled: number) =>
+    itemsAt(travelled).flatMap(item => {
+        if ("line" in item) return [];
+        const place = ([x, y]: number[]) => [item.x + x * item.scale, item.y + y * item.scale];
+        const { root, crown, outline } = palms[item.palm];
+        return [{ ...item, root: place(root), crown: place(crown), outline: corners(outline).map(place) }];
+    });
+const distance = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const nearer = (point: number[], growth: number) =>
+    VANISHING_POINT.map((centre, axis) => centre + (point[axis] - centre) * growth);
+const inView = ([x, y]: number[]) => x >= 0 && x <= SCENE.width && y >= 0 && y <= SCENE.height;
 
 const wallpaper = (page: Page) => page.locator("html");
 const drawing = (page: Page) =>
@@ -144,52 +153,96 @@ test("the hills advance with the rows of the road", () => {
         });
 });
 
-test("each palm stays rooted in the same spot of its hill", () => {
-    const farAway = 30;
-    const [centreX, centreY] = VANISHING_POINT;
-    palms.forEach(({ depth }, palm) => {
-        const start = (depth - farAway + CYCLE) % CYCLE;
-        const [root] = palmsOf(start)[palm];
-        const distance = ([x, y]: number[]) => Math.hypot(x - root[0], y - root[1]);
-        const [spot] = landscape(start)
-            .ahead.flatMap(item => ("line" in item ? item.line.map(node => ({ node, depth: item.depth })) : []))
-            .sort((a, b) => distance(a.node) - distance(b.node));
-        expect(distance(spot.node)).toBeLessThan(12);
-        for (let rows = 0; rows < 18; rows += 0.7) {
-            const nearer = ([x, y]: number[], from: number) => [
-                centreX + ((x - centreX) * from) / (from - rows),
-                centreY + ((y - centreY) * from) / (from - rows),
-            ];
-            const gap = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-            expect(gap(palmsOf(start + rows)[palm][0], nearer(root, farAway))).toBeLessThan(0.001);
-            const nodes = landscape(start + rows).ahead.flatMap(item => ("line" in item ? item.line : []));
-            const place = nearer(spot.node, spot.depth);
-            expect(Math.min(...nodes.map(node => gap(node, place)))).toBeLessThan(0.001);
+test("every hill and palm comes straight from the vanishing point and grows as it comes closer", () => {
+    const strays: number[] = [];
+    const follow = (point: number[], depth: number, rows: number, later: number[][]) => {
+        const place = nearer(point, depth / (depth - rows));
+        if (depth - rows > NEAREST + 3 && inView(place))
+            strays.push(Math.min(...later.map(other => distance(other, place))));
+    };
+    for (const start of phases(CYCLE / 15)) {
+        const hills = hillsAt(start).filter(({ depth }) => Math.abs(depth - HORIZON_DEPTH) > 0.01);
+        for (const rows of [0.3, 1, 4, 12]) {
+            const nodes = hillsAt(start + rows).flatMap(({ line }) => line);
+            hills.forEach(({ line, depth }) => line.filter(inView).forEach(node => follow(node, depth, rows, nodes)));
+            const palms = palmsAt(start + rows);
+            for (const { root, crown, depth } of palmsAt(start)) {
+                follow(
+                    root,
+                    depth + PALM_LEAN,
+                    rows,
+                    palms.map(palm => palm.root),
+                );
+                follow(
+                    crown,
+                    depth + PALM_LEAN,
+                    rows,
+                    palms.map(palm => palm.crown),
+                );
+            }
         }
-    });
+    }
+    expect(strays.length).toBeGreaterThan(5000);
+    expect(Math.max(...strays)).toBeLessThan(0.01);
 });
 
-test("each palm keeps its shape, leaves by its side and returns out of sight", () => {
+test("each palm appears far away inside the haze and leaves by its side", () => {
     const step = 0.05;
-    let before = palmsOf(CYCLE - step);
-    const returns = palms.map(() => 0);
+    const [arrivals, exits]: [number[], boolean[]] = [[], []];
+    let before = palmsAt(CYCLE - step);
     for (const travelled of phases(step)) {
-        const now = palmsOf(travelled);
-        now.forEach((points, palm) => {
-            const height = (shape: number[][]) => shape[0][1] - Math.min(...shape.map(([, y]) => y));
-            const width = (shape: number[][]) =>
-                Math.max(...shape.map(([x]) => x)) - Math.min(...shape.map(([x]) => x));
-            const original = corners(palms[palm].outline);
-            expect(width(points) / height(points)).toBeCloseTo(width(original) / height(original), 5);
-            if (height(points) >= height(before[palm])) return;
-            returns[palm]++;
-            const left = original[0][0] < SCENE.width / 2;
-            expect(before[palm].every(([x]) => (left ? x < 0 : x > SCENE.width))).toBe(true);
-            expect(points.every(([, y]) => y > HORIZON)).toBe(true);
-        });
+        const now = palmsAt(travelled);
+        const find = (list: typeof now, palm: number, depth: number) =>
+            list.some(other => other.palm === palm && Math.abs(other.depth - depth) < 0.001);
+        for (const { palm, depth, root, outline } of before) {
+            if (find(now, palm, depth - step)) continue;
+            exits.push(outline.every(([x]) => (root[0] < VANISHING_POINT[0] ? x < 0 : x > SCENE.width)));
+        }
+        for (const { palm, depth, haze } of now) if (!find(before, palm, depth + step)) arrivals.push(haze);
         before = now;
     }
-    expect(returns).toEqual(palms.map(() => 1));
+    expect(exits).toEqual(grove.map(() => true));
+    expect(arrivals.length).toBe(grove.length);
+    expect(Math.max(...arrivals)).toBeLessThan(0.001);
+});
+
+test("the haze only clears as things come closer", () => {
+    for (const travelled of phases(CYCLE / 9)) {
+        const byDepth = itemsAt(travelled)
+            .map(item => ({ haze: item.haze, depth: "line" in item ? item.depth : item.depth + PALM_LEAN }))
+            .sort((a, b) => b.depth - a.depth);
+        expect(byDepth[0].haze).toBeLessThan(0.05);
+        expect(byDepth.every(({ haze }, i) => !i || haze >= byDepth[i - 1].haze)).toBe(true);
+        expect(byDepth.at(-1)!.haze).toBe(1);
+    }
+});
+
+test("each palm stands on its hill", () => {
+    const gaps = phases(1.7).flatMap(travelled =>
+        palmsAt(travelled)
+            .filter(({ root }) => inView(root))
+            .map(({ root, depth }) => {
+                const base = depth + PALM_LEAN;
+                const [ground] = hillsAt(travelled)
+                    .filter(({ line }) => line[0][0] < VANISHING_POINT[0] === root[0] < VANISHING_POINT[0])
+                    .sort((a, b) => Math.abs(a.depth - base) - Math.abs(b.depth - base));
+                return (Math.abs(heightAt(ground.line, root[0]) - root[1]) * base) / 100;
+            }),
+    );
+    expect(gaps.length).toBeGreaterThan(100);
+    expect(Math.max(...gaps)).toBeLessThan(2.5);
+});
+
+test("both sides always show a palm, on wide and on narrow screens", () => {
+    for (const halfWidth of [324, 165]) {
+        const bare = phases(1).filter(travelled => {
+            const sides = palmsAt(travelled)
+                .map(({ haze, crown }) => ({ haze, across: crown[0] - VANISHING_POINT[0] }))
+                .filter(({ haze, across }) => haze > 0.35 && Math.abs(across) < halfWidth);
+            return new Set(sides.map(({ across }) => across < 0)).size < 2;
+        });
+        expect(bare).toEqual([]);
+    }
 });
 
 test("the landscape has no seam between one cycle and the next", async ({ page }) => {
