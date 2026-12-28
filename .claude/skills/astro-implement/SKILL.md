@@ -15,9 +15,11 @@ is ambiguous about scope or behaviour, ask before building.
 - **Astro** with TypeScript in `strict` mode (`astro/tsconfigs/strict`), type-checked by `astro check`
   (`@astrojs/check`).
 - **Tailwind CSS** via the `@tailwindcss/vite` plugin (no `tailwind.config.js`; theme lives in CSS).
-- **astro-icon** for icons. Install the Iconify set you need (`npm i @iconify-json/<set>`) and use
-  `<Icon name="set:icon" />`, or place local SVGs in `src/icons/`.
-- **animejs** for animations (client-side only — see the Animations section below).
+- **astro-icon** with the SVGs drawn for this site in `src/icons/`: `<Icon name="refresh" />`. No Iconify set is
+  installed. Never add Microsoft icons or third-party logos beyond the five in `src/assets/logos/`.
+- **CSS transitions and the Web Animations API** for motion, **WebGL 2** for the wallpaper. No animation or 3D library.
+- **Fonts** through the `fonts` option of `astro.config.mjs`, served by the site itself. The page makes no third-party
+  request.
 - **Content Collections + Zod** for any structured/repeated content (`src/content.config.ts`).
 - **@astrojs/node** adapter (standalone) for on-demand routes; **@astrojs/sitemap** for the sitemap.
 - **Playwright + axe** for end-to-end and accessibility tests against the production build (`tests/e2e/`).
@@ -44,18 +46,20 @@ Never flip the whole project to `output: "server"` for one dynamic page — opt 
 
 ```
 src/
+├── assets/logos/   # the five provider logos
 ├── components/
-│   ├── cards/      # small repeated display units
-│   ├── sections/   # larger page sections / modals
-│   ├── ui/         # base primitives (Button, Modal, Tabs...)
+│   ├── cards/      # UsagePopup: a widget window
+│   ├── sections/   # Desktop, Scene (wallpaper), Taskbar, its panels and menus, Brief (download card)
+│   ├── ui/         # base primitives (Button, NewTabLink, Flyout, PopupFrame, Title, Credits)
 │   └── pages/      # per-page composition components (PageName.astro)
-├── content/        # JSON/MD content for collections
+├── content/        # pages/ (copy of each route), desktop/ (copy of the shell), widgets/ (one JSON per widget)
 ├── content.config.ts
-├── layouts/        # BaseLayout and any specialised layouts
-├── lib/            # framework-agnostic TS helpers (seo.ts, ...)
+├── icons/          # local SVGs for astro-icon
+├── layouts/        # BaseLayout
+├── lib/            # framework-agnostic TS: seo, usage, calendar, and the geometry and shaders of the wallpaper
 ├── pages/          # routes (.astro / endpoints)
-├── scripts/        # client-side TS, one module per domain (animations.ts, forms.ts,
-│                   # nav.ts...). No main.ts: each component imports its module directly.
+├── scripts/        # client-side TS, one module per domain (windows.ts, taskbar.ts, settings.ts, calendar.ts,
+│                   # tooltip.ts, scene.ts, painter.ts). No main.ts: each component imports its module directly.
 └── styles/         # global.css (Tailwind import + theme tokens)
 tests/e2e/          # Playwright + axe specs, run against the build
 .agents/decisions/  # ADRs, linked from AGENTS.md
@@ -65,6 +69,26 @@ Conventions to mirror:
 - Routes in `src/pages/` stay thin: import a `components/pages/*.astro` component and render it.
 - Reuse `ui/` primitives instead of re-styling raw elements. Keep components small and focused.
 - All pages render through `BaseLayout` so SEO/OG/JSON-LD stay centralised.
+- Every page component puts its content inside `sections/Desktop.astro`, which adds the wallpaper, the windows, the
+  taskbar and its panels.
+
+## The desktop
+
+Read the ADR of the part you touch before changing it. These rules hold everywhere:
+
+- **Wallpaper** ([0005](../../../.agents/decisions/0005-synthwave-scene.md)): drawn with code only. No image, video or
+  base64, not even as a texture: textures come from numbers computed here. The SVG of the build and the first frame of
+  the canvas must match, because the SVG is shown without JavaScript, without WebGL 2 and before the canvas starts. Check
+  the speed in Firefox and Chrome with a GPU after any change.
+- **Windows** ([0006](../../../.agents/decisions/0006-recreated-windows.md)): they copy the real product. Titles, labels,
+  colours, thresholds and sizes come from its source, and every deliberate difference is listed in the ADR.
+- **Taskbar and panels** ([0007](../../../.agents/decisions/0007-windows-shell.md)): native popovers. Build a new panel on
+  `ui/Flyout.astro`. Show only controls that do something.
+- **Title** ([0008](../../../.agents/decisions/0008-title-composition.md)): its composition depends on the size of the
+  screen.
+- Links to GitHub open in a new tab with `ui/NewTabLink.astro`.
+- Downloads go to the latest release on GitHub. Show no version number, do not call the GitHub API, and do not claim
+  compatibility with concrete Windows versions or affiliation with any provider.
 
 ## Component anatomy (`.astro`)
 
@@ -74,30 +98,32 @@ Conventions to mirror:
 - **`<script>`**: if the logic is intrinsic to the component (depends on its own DOM /
   data-attributes and is not reused elsewhere), keep it inline. Non-trivial client logic, or logic
   reused by more than one component, lives in a domain module under `src/scripts/` (e.g.
-  `animations.ts`, `forms.ts`) — never centralised in a `main.ts` that imports everything. The
+  `windows.ts`, `calendar.ts`) — never centralised in a `main.ts` that imports everything. The
   component's `<script>` imports the specific module it needs directly:
-  `import { fadeInOnScroll } from "../../scripts/animations";`
+  `import "../../scripts/calendar";`
 - **`<style>`** is scoped by default. Use `is:global` only when a style must reach the output of
   child components.
-- **Passing frontmatter data to a client `<script>`**: use `data-*` attributes read with
-  `getAttribute`, not `define:vars` — `define:vars` forces the script into inline mode, so it can
-  no longer use imports/modules.
+- **Passing frontmatter data to a client `<script>`**: use `data-*` attributes, or a
+  JSON `<script>` for large data as `Scene.astro` does, not `define:vars` — `define:vars` forces the
+  script into inline mode, so it can no longer use imports/modules.
 
 ## Styling (Tailwind)
 
-- `src/styles/global.css` is limited to `@import "tailwindcss";` + the `@theme` design tokens
-  (colours, spacing, fonts) + the theme variables (`--bg-primary`, `--text-color`, ... — light
-  default + `body.dark` overrides). No loose utility rules or accumulated `@apply` in there.
-  `BaseLayout` imports it from its frontmatter (`import "../styles/global.css";`), never through
-  `@import` inside a `<style is:global>`.
+- `src/styles/global.css` holds `@import "tailwindcss";`, the `@theme` design tokens (colours, fonts), the variables of
+  the taskbar and its panels in `:root` with their variants for reduced transparency and more contrast, and a few rules
+  for elements of the whole site. No accumulated `@apply` in there. `BaseLayout` imports it from its frontmatter.
+- There is a single night theme ([0004](../../../.agents/decisions/0004-single-night-theme.md)): no light variant and no
+  theme selector.
+- Sizes are in rem and the root font size never changes. The layout must hold with browser text at 200 %.
 - Use standard Tailwind utilities whenever one exists; reach for arbitrary values (`[...]`) only
   for genuinely one-off cases.
-- Reference theme CSS variables with Tailwind's parenthesis shorthand: `bg-(--bg-primary)`, not
-  `bg-[var(--bg-primary)]`.
+- Use the utilities of the theme tokens (`bg-night`, `text-ink`). Reference other CSS variables with Tailwind's
+  parenthesis shorthand: `border-(--line)`, not `border-[var(--line)]`.
 - When a utility is ambiguous about what the variable means (e.g. `text-` is colour *or* size),
   add the type hint: `text-(color:--my-var)` / `text-(length:--my-var)`.
 - Class ordering is handled by `prettier-plugin-tailwindcss` — run the formatter.
-- Add new tokens to `global.css` rather than hard-coding hex values in components.
+- Add new tokens to `global.css` rather than hard-coding hex values in components. The colours of the wallpaper stay with its
+  drawing code, and the accent of each widget in its JSON.
 
 ## TypeScript
 
@@ -110,31 +136,13 @@ Conventions to mirror:
 
 ## Animations
 
-- anime.js is a DOM library: it runs **only** in client-side code — never import or call it in the
-  frontmatter, which runs at build/server time with no DOM available.
-- Reusable animations (fade-ins, stagger, scroll-triggered...) live in `src/scripts/animations.ts`,
-  exported as functions (`fadeInOnScroll`, `staggerCards`...). Components import and call them from
-  their own `<script>` — they are not registered in any central file.
-- An animation that exists only for one specific component and is not reused can stay inline in
-  that component's `<script>`, without going through `animations.ts`.
-- Use the current ESM API: `import { animate, stagger } from "animejs";`. The legacy default-export
-  `anime({...})` call is obsolete — never generate that style.
-- Respect `prefers-reduced-motion` on load **and when it changes while the page is open**: read the
-  media query each time an animation starts and listen for its `change` event to finish the
-  animations already running.
-  ```ts
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  reducedMotion.addEventListener("change", () => reducedMotion.matches && finishRunningAnimations());
-  ```
-- animejs ships its own TS types: do **not** install `@types/animejs` (it targets the legacy API)
-  or hand-type what the library already types.
-- **Interruptible motion** (an element that can be retargeted while it is still moving: sliding
-  indicators, drag releases, toggles) needs a small spring of the project's own in `src/lib/`, not
-  animejs. Measured in Chromium with animejs 5.1.0: retargeting a running animation with
-  `composition: "blend"` keeps the position but loses the velocity (about 2600 px/s dropped to
-  nearly 0 at the switch), so the element visibly stalls. Never drive the same element with two
-  motion engines. Keep press feedback and fades in CSS.
-- If the project ends up with no animation that uses animejs, uninstall it.
+- Use CSS transitions for panels, windows, hover and press feedback. They start from the current position when they are
+  interrupted, so no spring is needed. Keep them inside `@media (prefers-reduced-motion: no-preference)`.
+- Use `element.animate()` for a movement that a script triggers, as `calendar.ts` and `taskbar.ts` do, and skip it when
+  `prefers-reduced-motion` asks for less motion. Read the media query each time an animation starts.
+- `scene.ts` is the only loop with `requestAnimationFrame`. It stops while the tab is hidden, starts stopped with reduced
+  motion and stops when that preference is turned on. The visitor must always be able to pause it.
+- Do not add an animation library.
 
 ## Content
 
@@ -149,10 +157,8 @@ renders empty.
 collection, not in the route's frontmatter.** One JSON per route at
 `src/content/pages/<route>.json`, schema-validated by Zod; the page reads it with
 `getEntry("pages", "<route>")` and passes the fields straight to `BaseLayout`.
-This is the i18n swap point: when locales land, only the loader / schema need
-to change — pages stay untouched. Data that is intrinsically structural (e.g.
-a network diagram's layer / connection topology) can stay in the component that
-uses it; only user-facing copy follows the rule above.
+The copy of the taskbar, panels and windows lives in `src/content/desktop/shell.json`, and each widget in
+`src/content/widgets/<id>.json`, read with `getEntry("desktop", "shell")` and `getCollection("widgets")`.
 
 ## SEO
 
@@ -168,8 +174,7 @@ Open Graph consistent.
   Twitter tags.
 - Serialise JSON-LD only with `serializeJsonLd` from `src/lib/seo.ts`. Plain `JSON.stringify` inside
   `set:html` lets a `</script>` in the data close the element.
-- Link only resources that exist: add the favicon `<link>` tags and `ogImage` once the files are in
-  `public/`.
+- Link only resources that exist. The favicon and the Open Graph image are in `public/imgs/`.
 
 ## Code style (Prettier — already configured)
 
@@ -185,7 +190,8 @@ Playwright and axe run against the production build served by the standalone Nod
 (`npm run build`, then `npm run test:e2e`). Playwright starts the server itself on 127.0.0.1 and `E2E_PORT`
 (default 4387). Install the browser once with `npx playwright install --only-shell chromium`. Specs live in
 `tests/e2e/` and must not depend on copy or on the domain, so editing content never breaks them. Cover new
-pages with axe and new behaviour with a spec.
+pages with axe and new behaviour with a spec. Shared helpers are in `content.ts` (texts and locators taken from the
+collections) and `layout.ts`. Each spec covers one part: `scene`, `windows`, `shell`, `calendar`, `layout`, `site`.
 
 ## Definition of done
 
