@@ -14,7 +14,7 @@ function openMenu(icon: HTMLElement, x: number, y: number, byTouch: boolean) {
     menu.toggleAttribute("data-touch", byTouch);
     document.querySelector<HTMLElement>("[popover=auto]:popover-open")?.hidePopover();
     menu.setAttribute("aria-label", icon.dataset.name!);
-    menu.showPopover();
+    if (!menu.matches(":popover-open")) menu.showPopover();
     const { offsetWidth, offsetHeight } = menu;
     menu.style.left = `${Math.max(0, Math.min(x, innerWidth - offsetWidth))}px`;
     menu.style.top = `${Math.max(0, y - offsetHeight)}px`;
@@ -41,7 +41,7 @@ for (const icon of document.querySelectorAll<HTMLElement>("[data-tray]")) {
     icon.addEventListener("contextmenu", event => {
         event.preventDefault();
         clearTimeout(press);
-        if (menu.matches(":popover-open")) return;
+        if (held && menu.matches(":popover-open")) return;
         const byTouch = event.pointerType === "touch";
         const byKeyboard = event.button !== 2 && !byTouch;
         const { left, top } = icon.getBoundingClientRect();

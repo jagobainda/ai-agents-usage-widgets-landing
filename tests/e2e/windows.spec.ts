@@ -543,6 +543,17 @@ test.describe("on a phone", () => {
         await expectOpenWindows(page, [claude, codex]);
     });
 
+    test("the long press of the system moves the open menu to another widget", async ({ page }) => {
+        await page.goto("/");
+        for (const id of [claude, codex]) {
+            await iconOf(page, id).evaluate(icon =>
+                icon.dispatchEvent(new PointerEvent("contextmenu", { pointerType: "touch", bubbles: true })),
+            );
+            const name = (await iconOf(page, id).getAttribute("data-name"))!;
+            await expect(page.getByRole("menu", { name })).toBeVisible();
+        }
+    });
+
     test("a tap works after the system takes a long press away", async ({ page }) => {
         await page.goto("/");
         const { x, y, width, height } = (await iconOf(page, codex).boundingBox())!;
