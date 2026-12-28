@@ -1,0 +1,46 @@
+{
+    "taskbar": "Taskbar",
+    "newTab": "opens in a new tab",
+    "start": {
+        "label": "Start",
+        "pinned": "Pinned",
+        "recommended": "Recommended",
+        "links": [
+            {
+                "icon": "download",
+                "label": "Download",
+                "detail": "Latest release on GitHub"
+            },
+            {
+                "icon": "source",
+                "label": "Source code",
+                "detail": "Repository on GitHub"
+            }
+        ]
+    },
+    "hiddenIcons": "Show hidden icons",
+    "quickSettings": {
+        "label": "Quick settings",
+        "wallpaper": "Animated wallpaper",
+        "scanlines": "Scan lines",
+        "brightness": "Brightness"
+    },
+    "notifications": {
+        "label": "Notifications and calendar",
+        "title": "Notifications",
+        "empty": "No new notifications",
+        "calendar": "Calendar",
+        "collapse": "Show the month",
+        "previous": "Previous month",
+        "next": "Next month"
+    },
+    "window": {
+        "refresh": "Refresh",
+        "close": "Close"
+    },
+    "menu": {
+        "details": "View details…",
+        "refresh": "Refresh now",
+        "quit": "Quit"
+    }
+}

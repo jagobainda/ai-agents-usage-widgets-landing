@@ -1,0 +1,14 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { getEntry } from "astro:content";
+
+type Props = HTMLAttributes<"a">;
+
+const shell = await getEntry("desktop", "shell");
+if (!shell) throw new Error("Missing desktop/shell entry — create src/content/desktop/shell.json");
+---
+
+<a target="_blank" rel="noopener" {...Astro.props}>
+    <slot />
+    <span class="sr-only"> ({shell.data.newTab})</span>
+</a>

@@ -34,6 +34,38 @@ const pages = defineCollection({
     }),
 });
 
+const desktop = defineCollection({
+    loader: glob({ pattern: "**/*.json", base: "./src/content/desktop" }),
+    schema: z.object({
+        taskbar: z.string(),
+        newTab: z.string(),
+        start: z.object({
+            label: z.string(),
+            pinned: z.string(),
+            recommended: z.string(),
+            links: z.array(z.object({ icon: z.string(), label: z.string(), detail: z.string() })),
+        }),
+        hiddenIcons: z.string(),
+        quickSettings: z.object({
+            label: z.string(),
+            wallpaper: z.string(),
+            scanlines: z.string(),
+            brightness: z.string(),
+        }),
+        notifications: z.object({
+            label: z.string(),
+            title: z.string(),
+            empty: z.string(),
+            calendar: z.string(),
+            collapse: z.string(),
+            previous: z.string(),
+            next: z.string(),
+        }),
+        window: z.object({ refresh: z.string(), close: z.string() }),
+        menu: z.object({ details: z.string(), refresh: z.string(), quit: z.string() }),
+    }),
+});
+
 const widgets = defineCollection({
     loader: glob({ pattern: "**/*.json", base: "./src/content/widgets" }),
     schema: ({ image }) =>
@@ -53,4 +85,4 @@ const widgets = defineCollection({
         }),
 });
 
-export const collections = { pages, widgets };
+export const collections = { pages, desktop, widgets };
