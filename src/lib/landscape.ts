@@ -10,6 +10,7 @@ const FIRST_LAP_BIRTH = 80;
 const TONE_STEPS = 12;
 const PALM_LEAN = 1.5;
 const EDGE = 8;
+export const SUNK = 0.35;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const ease = (value: number) => clamp(value) ** 2 * (3 - 2 * clamp(value));
@@ -23,7 +24,7 @@ const toneAt = (depth: number) => 3 - ease((depth - 21.4) / 2.6) - ease((depth -
 
 const lower = (line: Point[], by: number) => line.map(([x, y]): Point => [x, y + by]);
 
-function cut<Station extends { now: number; fine: boolean; lights: Stop[]; line: Point[] }>(
+function cut<Station extends { now: number; fine: boolean; crestRow: number; line: Point[] }>(
     stations: Station[],
     depth: number,
 ) {
@@ -38,7 +39,7 @@ function cut<Station extends { now: number; fine: boolean; lights: Stop[]; line:
         mix(x, near.line[column][0], share),
         mix(y, near.line[column][1], share),
     ]);
-    stations.splice(crossing, 0, { ...far, now: depth, fine: false, lights: [], line });
+    stations.splice(crossing, 0, { ...far, now: depth, fine: false, crestRow: -1, line });
     return crossing;
 }
 
@@ -50,14 +51,14 @@ function stripsAt({ columns, rows }: Relief, side: number, travelled: number) {
             return {
                 now,
                 fine: i % 3 > 0,
-                lights: crests.find(({ row }) => row === depth)?.lights ?? [],
+                crestRow: crests.findIndex(({ row }) => row === depth),
                 line: columns.map((x, column) => project([x, heights[column]], now + tilt[column])),
             };
         })
         .sort((a, b) => b.now - a.now);
     cut(stations, HORIZON);
     stations.splice(0, cut(stations, FARTHEST));
-    return stations.slice(0, -1).map(({ now, fine, lights, line }, i) => {
+    return stations.slice(0, -1).map(({ now, fine, crestRow, line }, i) => {
         const nearer = stations[i + 1].line;
         const outside = line.findIndex(([x]) => x < -EDGE || x > 2 * VANISHING_POINT[0] + EDGE);
         const end = outside < 0 ? columns.length : outside + 1;
@@ -68,11 +69,17 @@ function stripsAt({ columns, rows }: Relief, side: number, travelled: number) {
             depth: now,
             line: back,
             nearer: front,
-            outline: [...lower(back, 0.35), ...lower(front, 0.6).reverse()],
+            outline: [...lower(back, SUNK), ...lower(front, 0.6).reverse()],
             tone: Math.round(toneAt(now) * TONE_STEPS),
             rowOpacity: clarity * (fine ? clamp((52 - now) / 8) : 1),
             railOpacity: clarity,
-            crest: lights.map(([column, colour, opacity]): Stop => [line[column][0], colour, crestAt(now) * opacity!]),
+            crestRow,
+            crestOpacity: crestAt(now),
+            crest: (crests[crestRow]?.lights ?? []).map(([column, colour, opacity]): Stop => [
+                line[column][0],
+                colour,
+                crestAt(now) * opacity!,
+            ]),
             weight: 1 - 0.25 * ease((now - 26) / 10),
         };
     });
@@ -215,13 +222,13 @@ export const roadInk: Record<"surface" | "row" | "shade", Stop[]> = {
 };
 
 const ROAD_WIDTH = 4300;
-const ROAD_TOP = 256;
-const ROAD_BOTTOM = 400;
+export const ROAD_TOP = 256;
+export const ROAD_BOTTOM = 400;
 const ROAD_ROWS = 19;
 const NEAREST_ROAD_ROW = 1 / 84.5 / ROW;
 const ROAD_ROW_SHIFTS = [-0.06, 0.03, -0.28, -0.07, 0.07, -0.04, -0.02, -0.14, -0.26, -0.4, -0.43, -0.32, -0.66];
 
-const acrossRoad = (y: number) => [-1, 1].map(way => VANISHING_POINT[0] + (way * ROAD_WIDTH) / depthAt(y));
+export const acrossRoad = (y: number) => [-1, 1].map(way => VANISHING_POINT[0] + (way * ROAD_WIDTH) / depthAt(y));
 
 export const road = (([topLeft, topRight], [bottomLeft, bottomRight]) =>
     `M${topLeft} ${ROAD_TOP}H${topRight}L${bottomRight} ${ROAD_BOTTOM}H${bottomLeft}Z`)(

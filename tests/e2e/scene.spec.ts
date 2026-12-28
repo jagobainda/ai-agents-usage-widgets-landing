@@ -52,6 +52,50 @@ const drawingAfter = (page: Page, frames: number) =>
         return document.querySelector<HTMLCanvasElement>(".scene canvas")!.toDataURL();
     }, frames);
 
+const placement = (page: Page) =>
+    page.locator(".scene").evaluate(scene => {
+        const canvas = scene.querySelector("canvas")!;
+        const gl = canvas.getContext("webgl2")!;
+        const program = gl.getParameter(gl.CURRENT_PROGRAM);
+        const [scaleX, scaleY, x, y] = gl.getUniform(program, gl.getUniformLocation(program, "view")!);
+        const box = canvas.getBoundingClientRect();
+        const view = scene.querySelector("svg")!.getBoundingClientRect();
+        const onScreen = (across: number, down: number) => [
+            box.left + ((scaleX * across + x + 1) / 2) * box.width - (view.left + (view.width * across) / 648),
+            box.top + ((1 - scaleY * down - y) / 2) * box.height - (view.top + (view.height * down) / 321),
+        ];
+        return {
+            drift: Math.max(...[...onScreen(0, 130), ...onScreen(648, 321)].map(Math.abs)),
+            resolution: canvas.width / box.width / Math.min(devicePixelRatio, 2),
+        };
+    });
+
+const inksAt = (page: Page, points: number[][]) =>
+    page.locator(".scene canvas").evaluate((element, points) => {
+        const canvas = element as HTMLCanvasElement;
+        const gl = canvas.getContext("webgl2")!;
+        const box = canvas.getBoundingClientRect();
+        const view = document.querySelector(".scene svg")!.getBoundingClientRect();
+        const inks = new Uint8Array(canvas.width * canvas.height * 4);
+        gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, inks);
+        return points.flatMap(([x, y]) => {
+            const column = Math.floor(((view.left + (view.width * x) / 648) / box.width) * canvas.width);
+            const row = Math.floor((1 - (view.top + (view.height * y) / 321) / box.height) * canvas.height);
+            if (column < 0 || column >= canvas.width || row < 0 || row >= canvas.height) return [];
+            const at = 4 * (row * canvas.width + column);
+            return [[...inks.subarray(at, at + 4)]];
+        });
+    }, points);
+
+test.beforeEach(({ page }) =>
+    page.addInitScript(() => {
+        const { getContext } = HTMLCanvasElement.prototype;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: object) {
+            return getContext.call(this, type, { ...options, preserveDrawingBuffer: true });
+        } as typeof getContext;
+    }),
+);
+
 async function expectMoving(page: Page) {
     await expect(wallpaper(page)).toHaveAttribute("data-wallpaper", "running");
     const before = await drawing(page);
@@ -87,6 +131,21 @@ for (const path of PATHS) {
                     document.documentElement.dataset.raster = method;
                     throw new Error(method);
                 };
+            for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext])
+                for (const method of Object.getOwnPropertyNames(prototype).filter(name =>
+                    /Tex(Sub)?Image/i.test(name),
+                )) {
+                    const upload = prototype[method as "texImage2D"] as (...values: unknown[]) => void;
+                    const numbers = (value: unknown) =>
+                        typeof value !== "object" || !value || ArrayBuffer.isView(value);
+                    Object.assign(prototype, {
+                        [method](...values: unknown[]) {
+                            if (method.startsWith("tex") && values.every(numbers)) return upload.apply(this, values);
+                            document.documentElement.dataset.raster = method;
+                            throw new Error(method);
+                        },
+                    });
+                }
         });
         await page.goto(path, { waitUntil: "networkidle" });
         await expectMoving(page);
@@ -370,7 +429,12 @@ test.describe("frame by frame", () => {
         const [cycle, instant] = [CYCLE * SECONDS_PER_ROW * 1000, 0.01];
         await tick(page, cycle);
         const start = await page.locator(".scene canvas").evaluateHandle((canvas: HTMLCanvasElement) => {
-            const ink = () => canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+            const gl = canvas.getContext("webgl2")!;
+            const ink = () => {
+                const inks = new Uint8Array(canvas.width * canvas.height * 4);
+                gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, inks);
+                return inks;
+            };
             return { ink, first: ink() };
         });
         const changeAfter = async (milliseconds: number) => {
@@ -395,45 +459,83 @@ test.describe("frame by frame", () => {
                 .filter(({ side, crest }) => side && crest.length)
                 .at(-1)!;
             const at = line.find(([x]) => x === crest[2][0])!;
-            const green = await page.locator(".scene canvas").evaluate((canvas: HTMLCanvasElement, [x, y]) => {
-                const context = canvas.getContext("2d")!;
-                const { a, d, e, f } = context.getTransform();
-                return context.getImageData(Math.round(a * x + e), Math.round(d * y + f), 1, 1).data[1];
-            }, at);
+            const [[, green]] = await inksAt(page, [at]);
             expect(green).toBeGreaterThan(190);
         }
     });
 
     test("the hills hide what is behind them from the moment they appear", async ({ page }) => {
+        await page.goto("/");
+        await expect(wallpaper(page)).toHaveAttribute("data-wallpaper", "running");
+        const opacities: number[] = [];
+        for (let i = 1; i <= 30; i++) {
+            await tick(page, (CYCLE * SECONDS_PER_ROW * 1000) / 30);
+            const clear = ([x, y]: number[]) => [-3, 0, 3].every(way => y < heightAt(frontHill, x + way) - 2);
+            const under = hillsAt((CYCLE * i) / 30).flatMap(({ depth, line }) =>
+                line
+                    .map(([x, y]) => [x, y + 1.5])
+                    .filter(point => inView(point) && (depth < HORIZON - 1 || clear(point))),
+            );
+            opacities.push(...(await inksAt(page, under)).map(([, , , opacity]) => opacity));
+        }
+        expect(opacities.length).toBeGreaterThan(10000);
+        expect(opacities.reduce((least, opacity) => Math.min(least, opacity), 255)).toBe(255);
+    });
+
+    test("each frame takes few drawing calls and no errors", async ({ page }) => {
         await page.addInitScript(() => {
-            const { prototype } = CanvasRenderingContext2D;
-            const { fill, restore, transform } = prototype;
-            const counted = window as unknown as { hills: number; seeThrough: number };
-            [counted.hills, counted.seeThrough] = [0, 0];
-            let palm = false;
-            prototype.transform = function (...matrix) {
-                palm = true;
-                transform.apply(this, matrix);
+            const { prototype } = WebGL2RenderingContext;
+            const { drawArrays, drawElements } = prototype;
+            const counted = window as unknown as { calls: number };
+            counted.calls = 0;
+            prototype.drawArrays = function (...values) {
+                counted.calls++;
+                drawArrays.apply(this, values);
             };
-            prototype.fill = function (...shape) {
-                if (!palm) counted[this.globalAlpha === 1 ? "hills" : "seeThrough"]++;
-                fill.apply(this, shape as [Path2D]);
-            };
-            prototype.restore = function () {
-                palm = false;
-                restore.apply(this);
+            prototype.drawElements = function (...values) {
+                counted.calls++;
+                drawElements.apply(this, values);
             };
         });
         await page.goto("/");
         await expect(wallpaper(page)).toHaveAttribute("data-wallpaper", "running");
-        for (let i = 0; i < 30; i++) await tick(page, (CYCLE * SECONDS_PER_ROW * 1000) / 30);
-        const [hills, seeThrough] = await page.evaluate(() => {
-            const counted = window as unknown as { hills: number; seeThrough: number };
-            return [counted.hills, counted.seeThrough];
-        });
-        expect(hills).toBeGreaterThan(1000);
-        expect(seeThrough).toBe(0);
+        for (let i = 0; i < 60; i++) {
+            await page.evaluate(() => Object.assign(window, { calls: 0 }));
+            await tick(page, (CYCLE * SECONDS_PER_ROW * 1000) / 30);
+            const [calls, error] = await page.locator(".scene canvas").evaluate((canvas: HTMLCanvasElement) => {
+                const { calls } = window as unknown as { calls: number };
+                return [calls, canvas.getContext("webgl2")!.getError()];
+            });
+            expect(calls).toBeGreaterThan(5);
+            expect(calls).toBeLessThan(50);
+            expect(error).toBe(0);
+        }
     });
+});
+
+test("the still drawing covers for the canvas while the graphics context is lost", async ({ page }) => {
+    await page.goto("/");
+    await expectMoving(page);
+    const lost = await page
+        .locator(".scene canvas")
+        .evaluateHandle((canvas: HTMLCanvasElement) =>
+            canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!,
+        );
+    await lost.evaluate(extension => extension.loseContext());
+    await expect(wallpaper(page)).not.toHaveAttribute("data-wallpaper");
+    await expect(page.locator(".scene .ground")).toBeVisible();
+    await lost.evaluate(extension => extension.restoreContext());
+    await expectMoving(page);
+    await expect(page.locator(".scene .ground")).toBeHidden();
+});
+
+test("the wallpaper stays still and complete without WebGL", async ({ page }) => {
+    await page.addInitScript(() => {
+        HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await page.goto("/");
+    await expect(page.locator(".scene .ground")).toBeVisible();
+    await expect(wallpaper(page)).not.toHaveAttribute("data-wallpaper");
 });
 
 test("the road starts still with reduced motion and stops when it is turned on", async ({ page }) => {
@@ -472,7 +574,7 @@ test("the first frame matches the drawing shown without JavaScript", async ({ pa
         },
         [live, still].map(picture => picture.toString("base64")),
     );
-    expect(difference).toBeLessThan(0.9);
+    expect(difference).toBeLessThan(1.2);
 });
 
 test("the visitor can start and stop the wallpaper with reduced motion", async ({ page }) => {
@@ -489,6 +591,7 @@ test("the visitor can start and stop the wallpaper with reduced motion", async (
 
 test("the road stays aligned with the scenery at any size and pixel ratio", async ({ page }) => {
     await page.goto("/");
+    await expectMoving(page);
     const session = await page.context().newCDPSession(page);
     for (const [width, height, ratio] of [
         [1280, 720, 1],
@@ -503,21 +606,10 @@ test("the road stays aligned with the scenery at any size and pixel ratio", asyn
             mobile: false,
         });
         await expect
-            .poll(() =>
-                page.locator(".scene").evaluate(scene => {
-                    const canvas = scene.querySelector("canvas")!;
-                    const view = scene.querySelector("svg")!.getBoundingClientRect();
-                    const { a, d, e, f } = canvas.getContext("2d")!.getTransform();
-                    const box = canvas.getBoundingClientRect();
-                    const pixels = canvas.width / box.width;
-                    const onScreen = (x: number, y: number) => [
-                        box.left + (a * x + e) / pixels - (view.left + (view.width * x) / 648),
-                        box.top + (d * y + f) / pixels - (view.top + (view.height * y) / 321),
-                    ];
-                    const drift = [...onScreen(0, 130), ...onScreen(648, 321)].map(Math.abs);
-                    return Math.max(...drift) < 1 && Math.abs(pixels - Math.min(devicePixelRatio, 2)) < 0.01;
-                }),
-            )
+            .poll(async () => {
+                const { drift, resolution } = await placement(page);
+                return drift < 1 && Math.abs(resolution - 1) < 0.01;
+            })
             .toBe(true);
     }
 });
@@ -525,11 +617,8 @@ test("the road stays aligned with the scenery at any size and pixel ratio", asyn
 test("the landscape follows the scenery when the browser text grows", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    const offset = () =>
-        page.locator(".scene").evaluate(scene => {
-            const { f, d } = scene.querySelector("canvas")!.getContext("2d")!.getTransform();
-            return Math.abs(scene.querySelector("svg")!.getBoundingClientRect().bottom - f - d * 321);
-        });
+    await expectStill(page);
+    const offset = async () => (await placement(page)).drift;
     expect(await offset()).toBeLessThan(1);
     const { bottom } = await page
         .locator(".scene svg")

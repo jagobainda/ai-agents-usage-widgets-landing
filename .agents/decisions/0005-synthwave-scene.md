@@ -50,14 +50,25 @@ Each palm belongs to one depth. It grows from the vanishing point as a flat shap
 its side. Its lines thicken more slowly than the shape, so that near palms stay fine. `grove` has ten palms, four more than the
 reference, so that both sides always show one, also on a phone.
 
-`src/scripts/scene.ts` paints everything that moves in one 2D canvas, from back to front, and the fill of each row hides
-what is behind. A blur per frame was too slow, so the glow is a stack of strokes that adds up to a blurred line. The build
-draws the first frame as SVG from the same data, for the first paint and for visits without JavaScript, and the page
-hides it when the canvas starts. The canvas uses at most two pixels per CSS pixel.
+`src/scripts/painter.ts` paints everything that moves in one WebGL canvas, from back to front, and the fill of each row
+hides what is behind. A 2D canvas was tried first. Its hundreds of wide strokes per frame ran at 3 frames per second in Firefox,
+and the hills alone or the palms alone took longer than a frame, so neither merging strokes nor copying palms was enough. A blur per frame was
+too slow as well: the glow is a stack of lines that adds up to a blurred one. The hills and the road are triangles written
+each frame. Each palm is one rectangle: `src/lib/distance.ts` measures once how far each point is from its outline, and the
+shader turns that distance into the fill, the glow and the lines, so they stay sharp at any size.
+
+Textures are allowed only when this code computes their numbers: the distances and the gradients of `src/lib/palette.ts`.
+The test rejects a texture that comes from an image, a video, a bitmap or another canvas.
+
+The canvas does not ask the browser to smooth edges, because some graphics cards left dashes along thin lines. The shader smooths
+them. The canvas uses at most two pixels per CSS pixel and starts after the first paint, so as not to delay it. The build
+draws the first frame as SVG from the same data, for that paint and for visits without JavaScript, and the page hides it
+when the canvas starts. The SVG comes back if the graphics context is lost and stays, still, in browsers without WebGL 2.
 
 The road never stops by itself, since the point of the wallpaper is an endless drive. WCAG 2.2.2 then requires a way to
 pause it, so quick settings and the panel of hidden icons have a switch. The motion also stops while the tab is hidden, and
-it starts stopped with reduced motion, where the switch can still start it. `data-wallpaper` on the root element says whether it is `running` or `paused`.
+it starts stopped with reduced motion, where the switch can still start it. `data-wallpaper` on the root element says whether it
+is `running` or `paused`.
 
 Reading text always sits on a panel. The panel of the introduction has an opacity of 0.90; with reduced transparency it is
 opaque, and with more contrast its edges and those of the taskbar are solid ice. The dark band of the chrome title is lighter

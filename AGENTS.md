@@ -18,8 +18,8 @@ editing a file. Simplify unclear code. Record non-obvious decisions in short Eng
   in `src/content.config.ts`. Keep the site URL in `src/lib/seo.ts`.
 - Keep Tailwind, the theme tokens and the sizes and colours of the taskbar in `src/styles/global.css`.
 - Draw the wallpaper with code only: still scenery in `src/lib/scenery.ts`, traced hills in `src/lib/terrain.ts`, their
-  heights in `src/lib/relief.ts`, only for the build and the tests, and their movement in `src/lib/landscape.ts` (see
-  0005).
+  heights in `src/lib/relief.ts`, only for the build and the tests, their movement in `src/lib/landscape.ts` and the
+  WebGL painter in `src/scripts/painter.ts` (see 0005).
 - Render every page inside `src/components/sections/Desktop.astro`, which adds the wallpaper, the windows, the
   taskbar and its panels (see 0006 and 0007).
 - Import one client module per domain from `src/scripts/` in the relevant component's `<script>`. No `main.ts`.
