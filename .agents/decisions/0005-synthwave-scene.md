@@ -13,23 +13,29 @@ palms and their glow. The stars of the extra sky come from fixed noise, because 
 The sky, sun, mountains and front hill are SVG made at build time and never move. The road, the hills and the palms are
 one world that comes towards the viewer. Rows that slide over a fixed outline were tried first and looked wrong, because
 hills that keep their outline do not seem to come closer. Ground that sinks beyond the horizon was tried next: hills
-swelled and palms rose out of the floor. So `src/lib/landscape.ts` uses pure perspective and nothing else. Each traced
-point becomes a point of the world, at a depth measured in rows of the road, and each frame takes the same distance from
-every depth and projects it again. Every point leaves the vanishing point in a straight line, and the first frame is the
-traced drawing itself. A test follows points and palms to keep it so. The world repeats every 90 rows, 81 seconds.
+swelled and palms rose out of the floor. So `src/lib/landscape.ts` uses pure perspective and nothing else. Each point of
+the world has a depth measured in rows of the road, and each frame takes the same distance from every depth and projects
+it again with `src/lib/perspective.ts`. Every point leaves the vanishing point in a straight line, and the first frame is
+the traced drawing itself. The world repeats every 90 rows, 81 seconds.
 
-New hills and palms start small and far away, behind the front hill, and a haze clears as they come closer. Palms also
-come out in front of the front hill little by little before they reach the edge of the road. Rows of the near hills would
-crowd together in the distance, so two of every three fade in as they come closer.
+The ground is one height field per side, because separate traced patches folded over each other when they moved. The
+mesh of the reference is a regular grid in perspective, so `terrain.ts` stores only its rails, as points of the picture,
+and the depth of its rows. `src/lib/relief.ts` turns them into heights during the build: a thin elastic plate passes
+through the traced points, follows a floor and a few round hills elsewhere, and stays below the crests that must hide it
+in the first frame. A height field cannot fold. The page receives the heights as data and never solves the plate.
 
-The tracing only holds the ground that the first frame shows. The rest comes from a floor and a few round hills listed
-in `terrain.ts`, joined smoothly to the traced points. Ground that the first frame must not show is lowered until the
-nearer crests cover it, and the lowering spreads over the neighbours to avoid steps. Four more palms than the reference
-has wait beyond the haze, so that both sides always show one, also on a phone. The mountains continue below the hills
-that cover them at first, because those hills move away.
+Ground is always opaque. New ground comes out behind nearer hills at a fixed far limit, in the dark violet of the
+mountains, and only its lines fade in: ground that faded in as a whole looked like glass. Two of every three rows fade in
+later, because they would crowd together in the distance. The mountains continue below the hills that cover them at
+first, because those hills move away.
+
+The front hill never moves, so a trunk that passed over it seemed to slide. It hides every palm that is still behind the
+end of the road. Once the palm stands on the ground before the hill, the hidden part of its trunk shows up within about
+a row. Only the two palms that the first frame already shows over the hill skip this, and only until they leave.
 
 Each palm belongs to one depth. It grows from the vanishing point as a flat shape, which keeps its outline, and leaves by
-its side. Its lines thicken more slowly than the shape, so that near palms stay fine.
+its side. Its lines thicken more slowly than the shape, so that near palms stay fine. Four more palms than the reference
+has wait beyond the haze, so that both sides always show one, also on a phone.
 
 `src/scripts/scene.ts` paints everything that moves in one 2D canvas, from back to front, and the fill of each row hides
 what is behind. A blur per frame was too slow, so the glow is a stack of strokes that adds up to a blurred line. The build

@@ -1,6 +1,7 @@
 ---
 import { polyline } from "../../lib/curves";
-import { landscape, road, roadInk, roadRows, tones } from "../../lib/landscape";
+import { createLandscape, road, roadInk, roadRows, tones } from "../../lib/landscape";
+import { relief } from "../../lib/relief";
 import {
     CROWN_REACH,
     facets,
@@ -19,7 +20,7 @@ import type { Stop } from "../../lib/terrain";
 
 const viewBox = `0 0 ${SCENE.width} ${SCENE.height}`;
 const [sunX, sunY] = sun.centre;
-const ground = landscape(0).ahead.filter(
+const ground = createLandscape(relief)(0).ahead.filter(
     item => !("line" in item) || Math.min(...item.line.map(([, y]) => y)) < SCENE.height,
 );
 const usedTones = [...new Set(ground.flatMap(item => ("line" in item ? [`${item.side}-${item.tone}`] : [])))].map(
@@ -91,9 +92,9 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                 <stop offset=".58" stop-color="#9a18cc"></stop>
                 <stop offset="1" stop-color="#6010c0" stop-opacity="0"></stop>
             </linearGradient>
-            <radialGradient id="left-glow-fade" gradientUnits="userSpaceOnUse" cx="24" cy="151" r="38">
-                <stop offset="0" stop-color="#8014b8"></stop>
-                <stop offset=".45" stop-color="#7010a8" stop-opacity=".7"></stop>
+            <radialGradient id="left-glow-fade" gradientUnits="userSpaceOnUse" cx="25" cy="152" r="33">
+                <stop offset="0" stop-color="#9018c8"></stop>
+                <stop offset=".45" stop-color="#7c12b4" stop-opacity=".8"></stop>
                 <stop offset="1" stop-color="#5c0b8c" stop-opacity="0"></stop>
             </radialGradient>
             <radialGradient
@@ -223,7 +224,7 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
             </linearGradient>
             <linearGradient id="right-body" gradientUnits="userSpaceOnUse" x1="350" y1="0" x2="560" y2="0">
                 <stop offset="0" stop-color="#4400a0"></stop>
-                <stop offset=".25" stop-color="#1e0060"></stop>
+                <stop offset=".25" stop-color="#28006c"></stop>
                 <stop offset=".4" stop-color="#2c0074"></stop>
                 <stop offset=".6" stop-color="#320084"></stop>
                 <stop offset="1" stop-color="#2c0084"></stop>
@@ -423,35 +424,31 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                         </>
                     );
                 }
-                const { side, line, nearer, rails, tone, lineOpacity, railOpacity, crest } = item;
+                const { side, line, nearer, outline, tone, rowOpacity, railOpacity } = item;
                 return (
                     <>
-                        <path
-                            d={`${polyline([...line, ...nearer.toReversed()])}Z`}
-                            fill={`url(#fill-${side}-${tone})`}
-                        />
+                        <path d={`${polyline(outline)}Z`} fill={`url(#fill-${side}-${tone})`} />
                         <g stroke={`url(#ink-${side}-${tone})`}>
                             <defs>
                                 <g id={`strip-${i}`}>
                                     <path
-                                        d={rails
-                                            .map((shown, i) => (shown ? polyline([line[i], nearer[i]]) : ""))
-                                            .join("")}
+                                        d={line.map((point, i) => polyline([point, nearer[i]])).join("")}
                                         opacity={round(railOpacity)}
+                                        stroke-linecap="butt"
                                     />
-                                    {lineOpacity > 0 && <path d={polyline(line)} opacity={round(lineOpacity)} />}
+                                    {rowOpacity > 0 && <path d={polyline(line)} opacity={round(rowOpacity)} />}
                                 </g>
                             </defs>
                             {terrainGlow.map(({ width, opacity }) => (
                                 <use href={`#strip-${i}`} stroke-width={width} opacity={opacity} />
                             ))}
-                            {crest && <path d={polyline(line)} stroke-width="1.1" opacity=".85" />}
                         </g>
                     </>
                 );
             })}
         </g>
     </svg>
+    <script is:inline type="application/json" data-relief set:html={JSON.stringify(relief)} />
     <canvas class="absolute inset-0 size-full"></canvas>
     <svg class="view" viewBox={viewBox}>
         <defs>
@@ -569,8 +566,8 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
     }
 
     .verge {
-        stroke-width: 12;
-        opacity: 0.65;
+        stroke-width: 8;
+        opacity: 0.42;
     }
 
     .road-shade {

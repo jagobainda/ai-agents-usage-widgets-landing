@@ -1,17 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { ModuleKind, transpileModule } from "typescript";
-import { CYCLE, HORIZON as HORIZON_DEPTH, landscape, roadRows } from "../../src/lib/landscape";
-import { grove, palms, SCENE } from "../../src/lib/scenery";
+import { createLandscape, roadRows } from "../../src/lib/landscape";
+import { CYCLE, HORIZON, HORIZON_LINE, ROW } from "../../src/lib/perspective";
+import { relief } from "../../src/lib/relief";
+import { grove, mountains, palms, SCENE } from "../../src/lib/scenery";
 
 const PATHS = ["/", "/this-page-does-not-exist"];
 const RASTER_FILE = /\.(avif|bmp|gif|jpe?g|png|webp|mp4|webm|ogv|mov)\b/i;
 const RASTER_SOURCE = /data:(image|video)|createImageBitmap|createPattern|drawImage|new Image\b/i;
 
 const VANISHING_POINT = [324, 235];
-const HORIZON = 256.4;
 const NEAREST = 9;
 const PALM_LEAN = 1.5;
+const landscape = createLandscape(relief);
+const frontHill = mountains.find(({ name }) => name === "front")!.crest;
 const phases = (step: number) => Array.from({ length: Math.round(CYCLE / step) }, (_, i) => i * step);
 const heightAt = (line: [number, number][], x: number) => {
     const next = line.findIndex((point, i) => i && (point[0] - x) * (line[i - 1][0] - x) <= 0);
@@ -22,7 +25,7 @@ const heightAt = (line: [number, number][], x: number) => {
 const corners = (outline: string) => outline.match(/-?[\d.]+ -?[\d.]+/g)!.map(pair => pair.split(" ").map(Number));
 const itemsAt = (travelled: number) => {
     const { beyond, ahead } = landscape(travelled);
-    return [...beyond, ...ahead].filter(({ haze }) => haze > 0);
+    return [...beyond, ...ahead];
 };
 const hillsAt = (travelled: number) => itemsAt(travelled).flatMap(item => ("line" in item ? [item] : []));
 const palmsAt = (travelled: number) =>
@@ -32,6 +35,8 @@ const palmsAt = (travelled: number) =>
         const { root, crown, outline } = palms[item.palm];
         return [{ ...item, root: place(root), crown: place(crown), outline: corners(outline).map(place) }];
     });
+const laps = (depth: number) => Math.abs(depth / CYCLE - Math.round(depth / CYCLE));
+const tiltsOf = (side: number, depth: number) => relief[side].rows.find(row => laps(row.depth - depth) < 1e-6)?.tilt;
 const distance = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const nearer = (point: number[], growth: number) =>
     VANISHING_POINT.map((centre, axis) => centre + (point[axis] - centre) * growth);
@@ -120,8 +125,7 @@ test("the road keeps advancing and stops while the tab is hidden", async ({ page
 
 test("the outline of the hills changes as the road advances", () => {
     const outline = (travelled: number) => {
-        const { beyond, ahead } = landscape(travelled);
-        const lines = [...beyond, ...ahead].flatMap(item => ("line" in item ? [item.line] : []));
+        const lines = hillsAt(travelled).map(({ line }) => line);
         return [30, 60, 90, 560, 590, 620].map(x => Math.min(...lines.map(line => heightAt(line, x))));
     };
     const outlines = phases(CYCLE / 8).map(outline);
@@ -136,21 +140,19 @@ test("the outline of the hills changes as the road advances", () => {
 });
 
 test("the hills advance with the rows of the road", () => {
-    const depth = (y: number) => 1 / (y - VANISHING_POINT[1]);
-    const crests = (travelled: number) => {
-        const [first, second] = roadRows(travelled).map(row => depth(row.y));
-        return landscape(travelled)
-            .ahead.flatMap(item => ("line" in item && item.crest ? [item.line[0][1]] : []))
-            .filter(y => y >= HORIZON)
-            .map(y => (depth(y) - first) / (second - first));
-    };
-    const places = crests(1);
-    expect(places.length).toBeGreaterThan(0);
-    for (const travelled of [1.2, 1.5, 1.9, 4.3])
-        crests(travelled).forEach(place => {
-            const drift = places.map(start => Math.abs(place - start - Math.round(place - start)));
-            expect(Math.min(...drift)).toBeLessThan(0.001);
-        });
+    const road = (travelled: number) => roadRows(travelled).map(({ y }) => 1 / (y - VANISHING_POINT[1]) / ROW);
+    const hills = (travelled: number) => hillsAt(travelled).map(({ depth }) => depth);
+    const strays = [road, hills].flatMap(depthsAt =>
+        [0, 7.9, 41.3].flatMap(start =>
+            [0.2, 0.5, 1.3].flatMap(rows =>
+                depthsAt(start)
+                    .filter(depth => depth > NEAREST + 5 && depth < CYCLE && Math.abs(depth - HORIZON) > 0.01)
+                    .map(depth => Math.min(...depthsAt(start + rows).map(later => Math.abs(depth - rows - later)))),
+            ),
+        ),
+    );
+    expect(strays.length).toBeGreaterThan(500);
+    expect(Math.max(...strays)).toBeLessThan(0.02);
 });
 
 test("every hill and palm comes straight from the vanishing point and grows as it comes closer", () => {
@@ -161,10 +163,16 @@ test("every hill and palm comes straight from the vanishing point and grows as i
             strays.push(Math.min(...later.map(other => distance(other, place))));
     };
     for (const start of phases(CYCLE / 15)) {
-        const hills = hillsAt(start).filter(({ depth }) => Math.abs(depth - HORIZON_DEPTH) > 0.01);
+        const hills = hillsAt(start).flatMap(strip => {
+            const tilts = tiltsOf(strip.side, start + strip.depth);
+            return tilts ? [{ ...strip, tilts }] : [];
+        });
         for (const rows of [0.3, 1, 4, 12]) {
-            const nodes = hillsAt(start + rows).flatMap(({ line }) => line);
-            hills.forEach(({ line, depth }) => line.filter(inView).forEach(node => follow(node, depth, rows, nodes)));
+            const later = hillsAt(start + rows);
+            for (const { side, depth, line, tilts } of hills) {
+                const strip = later.find(other => other.side === side && Math.abs(depth - rows - other.depth) < 1e-6);
+                line.forEach((node, i) => inView(node) && follow(node, depth + tilts[i], rows, strip?.line ?? []));
+            }
             const palms = palmsAt(start + rows);
             for (const { root, crown, depth } of palmsAt(start)) {
                 follow(
@@ -183,7 +191,7 @@ test("every hill and palm comes straight from the vanishing point and grows as i
         }
     }
     expect(strays.length).toBeGreaterThan(5000);
-    expect(Math.max(...strays)).toBeLessThan(0.01);
+    expect(strays.reduce((most, stray) => Math.max(most, stray), 0)).toBeLessThan(0.01);
 });
 
 test("each palm appears far away inside the haze and leaves by its side", () => {
@@ -206,15 +214,56 @@ test("each palm appears far away inside the haze and leaves by its side", () => 
     expect(Math.max(...arrivals)).toBeLessThan(0.001);
 });
 
-test("the haze only clears as things come closer", () => {
-    for (const travelled of phases(CYCLE / 9)) {
-        const byDepth = itemsAt(travelled)
-            .map(item => ({ haze: item.haze, depth: "line" in item ? item.depth : item.depth + PALM_LEAN }))
-            .sort((a, b) => b.depth - a.depth);
-        expect(byDepth[0].haze).toBeLessThan(0.05);
-        expect(byDepth.every(({ haze }, i) => !i || haze >= byDepth[i - 1].haze)).toBe(true);
-        expect(byDepth.at(-1)!.haze).toBe(1);
-    }
+test("palms and hill lines only clear as they come closer", () => {
+    for (const travelled of phases(CYCLE / 9))
+        for (const list of [
+            palmsAt(travelled).map(({ depth, haze }) => ({ depth, clarity: haze })),
+            hillsAt(travelled).map(({ depth, railOpacity }) => ({ depth, clarity: railOpacity })),
+        ]) {
+            const clarity = list.sort((a, b) => b.depth - a.depth).map(({ clarity }) => clarity);
+            expect(clarity.every((value, i) => !i || value >= clarity[i - 1])).toBe(true);
+            expect(clarity.at(-1)).toBe(1);
+        }
+    expect(Math.max(...phases(0.5).map(travelled => hillsAt(travelled)[0].railOpacity))).toBeLessThan(0.05);
+});
+
+test("a trunk is only seen over the front hill once it stands on the ground before it", () => {
+    const floating = phases(0.5).flatMap(start =>
+        [start, start + CYCLE].flatMap(travelled => {
+            const ground = landscape(travelled).ahead.flatMap(item => ("line" in item ? [item.line] : []));
+            return palmsAt(travelled)
+                .filter(({ haze, cover, root }) => haze * (1 - cover) > 0.02 && inView(root))
+                .filter(({ root: [x, y] }) => y < HORIZON_LINE && y > heightAt(frontHill, x))
+                .map(({ root: [x, y] }) => Math.min(...ground.map(line => heightAt(line, x))) - y);
+        }),
+    );
+    expect(floating.length).toBeGreaterThan(20);
+    expect(Math.max(...floating)).toBeLessThan(0.7);
+});
+
+test("the hills never fold nor break into sharp corners", () => {
+    let folds = 0;
+    const corners: number[] = [];
+    for (const travelled of phases(0.5))
+        for (const { line, nearer } of hillsAt(travelled)) {
+            const reach = ([x]: number[]) => Math.abs(x - VANISHING_POINT[0]);
+            line.forEach((node, i) => {
+                if (!inView(node)) return;
+                if (i && reach(node) <= reach(line[i - 1])) folds++;
+                if (reach(nearer[i]) < reach(node)) folds++;
+                const [before, after] = [line[i - 1], line[i + 1]];
+                if (!before || !after || Math.min(distance(before, node), distance(node, after)) < 3) return;
+                const [into, out] = [
+                    [before, node],
+                    [node, after],
+                ].map(([from, to]) => Math.atan2(to[1] - from[1], to[0] - from[0]));
+                const turn = Math.abs(out - into);
+                corners.push((Math.min(turn, 2 * Math.PI - turn) * 180) / Math.PI);
+            });
+        }
+    expect(folds).toBe(0);
+    expect(corners.length).toBeGreaterThan(100000);
+    expect(corners.reduce((sharpest, turn) => Math.max(sharpest, turn), 0)).toBeLessThan(95);
 });
 
 test("each palm stands on its hill", () => {
@@ -224,7 +273,7 @@ test("each palm stands on its hill", () => {
             .map(({ root, depth }) => {
                 const base = depth + PALM_LEAN;
                 const [ground] = hillsAt(travelled)
-                    .filter(({ line }) => line[0][0] < VANISHING_POINT[0] === root[0] < VANISHING_POINT[0])
+                    .filter(({ side }) => side === Number(root[0] > VANISHING_POINT[0]))
                     .sort((a, b) => Math.abs(a.depth - base) - Math.abs(b.depth - base));
                 return (Math.abs(heightAt(ground.line, root[0]) - root[1]) * base) / 100;
             }),
@@ -245,34 +294,72 @@ test("both sides always show a palm, on wide and on narrow screens", () => {
     }
 });
 
-test("the landscape has no seam between one cycle and the next", async ({ page }) => {
-    await page.addInitScript(() => {
-        let now = 0;
-        let waiting: FrameRequestCallback[] = [];
-        performance.now = () => now;
-        window.requestAnimationFrame = callback => waiting.push(callback);
-        window.addEventListener("tick", event => {
-            now += (event as CustomEvent<number>).detail;
-            const callbacks = waiting;
-            waiting = [];
-            callbacks.forEach(callback => callback(now));
+test.describe("frame by frame", () => {
+    const tick = (page: Page, milliseconds: number) =>
+        page.evaluate(detail => window.dispatchEvent(new CustomEvent("tick", { detail })), milliseconds);
+
+    test.beforeEach(async ({ page }) => {
+        await page.addInitScript(() => {
+            let now = 0;
+            let waiting: FrameRequestCallback[] = [];
+            performance.now = () => now;
+            window.requestAnimationFrame = callback => waiting.push(callback);
+            window.addEventListener("tick", event => {
+                now += (event as CustomEvent<number>).detail;
+                const callbacks = waiting;
+                waiting = [];
+                callbacks.forEach(callback => callback(now));
+            });
         });
     });
-    await page.goto("/");
-    await expect(wallpaper(page)).toHaveAttribute("data-wallpaper", "running");
-    const start = await page.locator(".scene canvas").evaluateHandle((canvas: HTMLCanvasElement) => {
-        const ink = () => canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
-        return { ink, first: ink() };
+
+    test("the landscape has no seam between one cycle and the next", async ({ page }) => {
+        await page.goto("/");
+        await expect(wallpaper(page)).toHaveAttribute("data-wallpaper", "running");
+        const [cycle, instant] = [CYCLE * 900, 0.01];
+        await tick(page, cycle);
+        const start = await page.locator(".scene canvas").evaluateHandle((canvas: HTMLCanvasElement) => {
+            const ink = () => canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+            return { ink, first: ink() };
+        });
+        const changeAfter = async (milliseconds: number) => {
+            await tick(page, milliseconds);
+            return start.evaluate(
+                ({ ink, first }) => ink().reduce((sum, value, i) => sum + Math.abs(value - first[i]), 0) / first.length,
+            );
+        };
+        expect(await changeAfter(cycle / 2)).toBeGreaterThan(10);
+        expect(await changeAfter(cycle / 2 - instant)).toBeLessThan(0.1);
+        expect(await changeAfter(2 * instant)).toBeLessThan(0.1);
     });
-    const changeAfter = (milliseconds: number) =>
-        start.evaluate(({ ink, first }, detail) => {
-            window.dispatchEvent(new CustomEvent("tick", { detail }));
-            return ink().reduce((sum, value, i) => sum + Math.abs(value - first[i]), 0) / first.length;
-        }, milliseconds);
-    const [cycle, instant] = [CYCLE * 900, 0.01];
-    expect(await changeAfter(cycle / 2)).toBeGreaterThan(10);
-    expect(await changeAfter(cycle / 2 - instant)).toBeLessThan(0.1);
-    expect(await changeAfter(2 * instant)).toBeLessThan(0.1);
+
+    test("the hills hide what is behind them from the moment they appear", async ({ page }) => {
+        await page.addInitScript(() => {
+            const { prototype } = CanvasRenderingContext2D;
+            const { fill, transform } = prototype;
+            const counted = window as unknown as { hills: number; seeThrough: number };
+            [counted.hills, counted.seeThrough] = [0, 0];
+            let palm = false;
+            prototype.transform = function (...matrix) {
+                palm = true;
+                transform.apply(this, matrix);
+            };
+            prototype.fill = function (...shape) {
+                if (!palm) counted[this.globalAlpha === 1 ? "hills" : "seeThrough"]++;
+                palm = false;
+                fill.apply(this, shape as [Path2D]);
+            };
+        });
+        await page.goto("/");
+        await expect(wallpaper(page)).toHaveAttribute("data-wallpaper", "running");
+        for (let i = 0; i < 30; i++) await tick(page, (CYCLE * 900) / 30);
+        const [hills, seeThrough] = await page.evaluate(() => {
+            const counted = window as unknown as { hills: number; seeThrough: number };
+            return [counted.hills, counted.seeThrough];
+        });
+        expect(hills).toBeGreaterThan(1000);
+        expect(seeThrough).toBe(0);
+    });
 });
 
 test("the road starts still with reduced motion and stops when it is turned on", async ({ page }) => {
@@ -311,7 +398,7 @@ test("the first frame matches the drawing shown without JavaScript", async ({ pa
         },
         [live, still].map(picture => picture.toString("base64")),
     );
-    expect(difference).toBeLessThan(1.5);
+    expect(difference).toBeLessThan(0.9);
 });
 
 test("the wallpaper can be switched on and off", async ({ page }) => {
