@@ -17,8 +17,8 @@ editing a file. Simplify unclear code. Record non-obvious decisions in short Eng
 - Store copy in Content Collections. Validate JSON under `src/content/` with `glob` and Zod from `astro/zod`
   in `src/content.config.ts`. Keep the site URL in `src/lib/seo.ts`.
 - Keep Tailwind, the theme tokens and the `desktop-lg` and `desktop-xl` variants in `src/styles/global.css`.
-- Draw the wallpaper with code only: still scenery in `src/lib/scenery.ts`, moving terrain in `src/lib/terrain.ts` (see
-  0005). Move the tray with `src/lib/spring.ts` (see 0007).
+- Draw the wallpaper with code only: still scenery in `src/lib/scenery.ts`, hills in `src/lib/terrain.ts` and their
+  movement in `src/lib/landscape.ts` (see 0005). Move the tray with `src/lib/spring.ts` (see 0007).
 - Import one client module per domain from `src/scripts/` in the relevant component's `<script>`. No `main.ts`.
 
 ## Commands
