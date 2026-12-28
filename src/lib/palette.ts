@@ -1,11 +1,9 @@
-import { roadInk, tones } from "./landscape";
+import { channels, roadInk, tones } from "./landscape";
 import { palmStyles, type Ink } from "./scenery";
 import { CORES } from "./shaders";
 import { sides, type Stop } from "./terrain";
 
 export const INK_WIDTH = 1024;
-
-export const channels = (colour: string) => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));
 
 export const inks: Uint8Array[] = [];
 

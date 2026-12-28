@@ -1,14 +1,14 @@
 import type { Point } from "../lib/curves";
 import { distanceField, flatten, type Box } from "../lib/distance";
-import { acrossRoad, ROAD_BOTTOM, ROAD_TOP, roadRows, type createLandscape } from "../lib/landscape";
+import { acrossRoad, channels, ROAD_BOTTOM, ROAD_TOP, roadRows, type createLandscape } from "../lib/landscape";
 import type { StandingPalm, Strip } from "../lib/landscape";
-import { channels, INK_WIDTH, inks, palette, type Band } from "../lib/palette";
+import { INK_WIDTH, inks, palette, type Band } from "../lib/palette";
 import { CROWN_REACH, mountains, PALM_FOG, palms } from "../lib/scenery";
 import { CREST, FAR, GLOWS, groundShaders, LAYERS, NEAR, palmShaders, PLAIN, TERRAIN } from "../lib/shaders";
 
 const VERTEX = [2, 3, 4, 1];
 const VERTEX_SIZE = 10;
-const QUADS = 13000;
+const QUADS = 16000;
 const SOLID = 1000;
 const HILL_FOOT = 257;
 
@@ -41,6 +41,7 @@ export function createPainter(gl: WebGL2RenderingContext) {
             gl.attachShader(program, shader);
         }
         gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("The wallpaper cannot be painted");
         const uniforms = new Map<string, WebGLUniformLocation | null>();
         const at = (name: string) => {
             if (!uniforms.has(name)) uniforms.set(name, gl.getUniformLocation(program, name));
@@ -133,6 +134,7 @@ export function createPainter(gl: WebGL2RenderingContext) {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     gl.useProgram(ground.program);
     gl.uniform2fv(

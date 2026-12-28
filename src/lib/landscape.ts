@@ -149,7 +149,7 @@ export function createLandscape(reliefs: Relief[]) {
     };
 }
 
-const channels = (colour: string) => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));
+export const channels = (colour: string) => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));
 const blend = (from: string, to: string, share: number) =>
     `#${channels(from)
         .map((value, i) =>

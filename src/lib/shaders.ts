@@ -95,7 +95,7 @@ vec4 painted;
 vec2 distances(vec2 point) {
     vec2 close = textureLod(near, (point - nearBox.xy) / nearBox.zw, 0.0).xy;
     vec2 away = textureLod(far, (point - farBox.xy) / farBox.zw, 0.0).xy;
-    return mix(close, away, step(${NEAR.reach.toFixed(1)}, abs(close)));
+    return mix(close, away, step(${(NEAR.reach - 0.05).toFixed(2)}, abs(close)));
 }
 void cover(vec4 ink, float opacity) {
     float alpha = ink.a * opacity;

@@ -13,7 +13,7 @@ const { label, wallpaper } = Astro.props;
 <Flyout id="hidden-icons" label={label} align="opener">
     <div class="pane p-1">
         <button
-            class="control wallpaper grid size-10 place-items-center"
+            class="control wallpaper grid size-10 place-items-center disabled:pointer-events-none disabled:opacity-40"
             aria-label={wallpaper}
             aria-pressed="false"
             data-tooltip={wallpaper}

@@ -19,7 +19,9 @@ let previous = 0;
 let pixelRatio = 0;
 let painter: ReturnType<typeof createPainter> | undefined;
 
-const draw = () => painter?.paint(landscape(travelled), travelled);
+const draw = () => {
+    if (canvas.width) painter?.paint(landscape(travelled), travelled);
+};
 
 function resize() {
     const { left, bottom, width } = view.getBoundingClientRect();

@@ -20,7 +20,7 @@ const switches = [
             {switches.map(({ icon, label, ...hook }) => (
                 <div class="text-center text-xs">
                     <button
-                        class="tile grid h-12 w-full place-items-center rounded-sm border border-(--line)"
+                        class="tile grid h-12 w-full place-items-center rounded-sm border border-(--line) disabled:pointer-events-none disabled:opacity-40"
                         aria-labelledby={`switch-${icon}`}
                         aria-pressed="true"
                         {...hook}

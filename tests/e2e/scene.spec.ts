@@ -96,6 +96,13 @@ test.beforeEach(({ page }) =>
     }),
 );
 
+const graphics = (page: Page) =>
+    page
+        .locator(".scene canvas")
+        .evaluateHandle((canvas: HTMLCanvasElement) =>
+            canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!,
+        );
+
 async function expectMoving(page: Page) {
     await expect(wallpaper(page)).toHaveAttribute("data-wallpaper", "running");
     const before = await drawing(page);
@@ -482,6 +489,20 @@ test.describe("frame by frame", () => {
         expect(opacities.reduce((least, opacity) => Math.min(least, opacity), 255)).toBe(255);
     });
 
+    test("the first frame of a new graphics context is like any other", async ({ page }) => {
+        await page.goto("/");
+        await expect(wallpaper(page)).toHaveAttribute("data-wallpaper", "running");
+        await tick(page, 20000);
+        await tick(page, 0);
+        const before = await drawing(page);
+        const lost = await graphics(page);
+        await lost.evaluate(extension => extension.loseContext());
+        await expect(wallpaper(page)).not.toHaveAttribute("data-wallpaper");
+        await lost.evaluate(extension => extension.restoreContext());
+        await expect(wallpaper(page)).toHaveAttribute("data-wallpaper", "running");
+        expect((await drawing(page)) === before).toBe(true);
+    });
+
     test("each frame takes few drawing calls and no errors", async ({ page }) => {
         await page.addInitScript(() => {
             const { prototype } = WebGL2RenderingContext;
@@ -516,17 +537,15 @@ test.describe("frame by frame", () => {
 test("the still drawing covers for the canvas while the graphics context is lost", async ({ page }) => {
     await page.goto("/");
     await expectMoving(page);
-    const lost = await page
-        .locator(".scene canvas")
-        .evaluateHandle((canvas: HTMLCanvasElement) =>
-            canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!,
-        );
+    const lost = await graphics(page);
     await lost.evaluate(extension => extension.loseContext());
     await expect(wallpaper(page)).not.toHaveAttribute("data-wallpaper");
     await expect(page.locator(".scene .ground")).toBeVisible();
+    await expect(page.locator("[data-wallpaper-switch]:enabled")).toHaveCount(0);
     await lost.evaluate(extension => extension.restoreContext());
     await expectMoving(page);
     await expect(page.locator(".scene .ground")).toBeHidden();
+    await expect(page.locator("[data-wallpaper-switch]:disabled")).toHaveCount(0);
 });
 
 test("the wallpaper stays still and complete without WebGL", async ({ page }) => {
