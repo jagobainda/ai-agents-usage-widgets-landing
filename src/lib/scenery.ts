@@ -232,7 +232,7 @@ export const mountains = [
 });
 
 interface Palm {
-    size: "large" | "medium" | "small";
+    size: "large" | "medium" | "small" | "bright";
     depth: number;
     crown: [x: number, y: number, radius: number];
     path: string[];
@@ -264,13 +264,34 @@ const neon = (ink: Ink, width: number, opacity = 1, shift = [0, 0]) => ({ ink, w
 const lit = (ink: Ink, layers: ReturnType<typeof glow>, shift = [0, 0]) =>
     layers.map(({ width, opacity }) => neon(ink, width, opacity, shift));
 
-export const palmStyles = {
+interface PalmStyle {
+    body: Stop[];
+    crown: number;
+    lines: ReturnType<typeof neon>[];
+}
+
+const small: PalmStyle = {
+    body: [
+        [160, "#2600a0", 0.88],
+        [260, "#2600a0", 0.88],
+    ],
+    crown: 0.6,
+    lines: [
+        ...lit("#4a1cff", glow(3.4, 3, 0.85, 8)),
+        ...lit("#4c10d8", glow(1.8, 1.3, 0.6, 4), [0.8, 0.5]),
+        neon("#80a8ff", 0.6, 1, [-0.35, -0.3]),
+        neon("#dc88ff", 0.6, 1, [0.35, 0.3]),
+        neon("#c4baff", 0.4),
+    ],
+};
+
+export const palmStyles: Record<Palm["size"], PalmStyle> = {
     large: {
         body: [
             [50, "#4c04b0", 0.55],
             [140, "#4004b4", 0.75],
-            [176, "#36029c"],
-            [275, "#380494"],
+            [176, "#3e04a0"],
+            [275, "#40069a"],
         ],
         crown: 1,
         lines: [
@@ -294,8 +315,8 @@ export const palmStyles = {
         body: [
             [110, "#4c04b0", 0.55],
             [170, "#4004b4", 0.75],
-            [195, "#36029c"],
-            [261, "#300090"],
+            [195, "#38029e"],
+            [261, "#340298"],
         ],
         crown: 1,
         lines: [
@@ -306,7 +327,7 @@ export const palmStyles = {
                     [200, "#5c0ee0"],
                     [260, "#6008d8"],
                 ],
-                glow(8.4, 3, 0.8, 16),
+                glow(9, 3.6, 0.86, 18),
             ),
             ...lit(
                 [
@@ -323,21 +344,9 @@ export const palmStyles = {
             neon("#c4baff", 1),
         ],
     },
-    small: {
-        body: [
-            [160, "#2600a0", 0.88],
-            [260, "#2600a0", 0.88],
-        ],
-        crown: 0.6,
-        lines: [
-            ...lit("#4a1cff", glow(3.4, 3, 0.85, 8)),
-            ...lit("#4c10d8", glow(1.8, 1.3, 0.6, 4), [0.8, 0.5]),
-            neon("#80a8ff", 0.6, 1, [-0.35, -0.3]),
-            neon("#dc88ff", 0.6, 1, [0.35, 0.3]),
-            neon("#c4baff", 0.4),
-        ],
-    },
-} satisfies Record<Palm["size"], { body: Stop[]; crown: number; lines: ReturnType<typeof neon>[] }>;
+    small,
+    bright: { ...small, lines: [...lit("#9c90ff", glow(5, 3.4, 0.6, 10)), ...small.lines] },
+};
 
 export const CROWN_REACH = 1.45;
 export const palmCrown: Stop[] = [
@@ -490,7 +499,7 @@ export const palms = (
             ],
         },
         {
-            size: "small",
+            size: "bright",
             depth: 32.7,
             crown: [464.8, 187.5, 6],
             path: [

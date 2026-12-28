@@ -85,21 +85,29 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
                 <stop offset="0" stop-color="#0a5aff" stop-opacity=".75"></stop>
                 <stop offset="1" stop-color="#0a30ff" stop-opacity="0"></stop>
             </radialGradient>
-            <linearGradient id="left-glow" gradientUnits="userSpaceOnUse" x1="0" y1="105" x2="0" y2="192">
+            <linearGradient id="left-glow" gradientUnits="userSpaceOnUse" x1="4" y1="105" x2="17" y2="175">
                 <stop offset="0" stop-color="#500a7c" stop-opacity=".5"></stop>
-                <stop offset=".25" stop-color="#7410a4" stop-opacity=".9"></stop>
-                <stop offset=".55" stop-color="#9a18cc"></stop>
-                <stop offset="1" stop-color="#5010c0" stop-opacity="0"></stop>
+                <stop offset=".3" stop-color="#7410a4" stop-opacity=".9"></stop>
+                <stop offset=".58" stop-color="#9a18cc"></stop>
+                <stop offset="1" stop-color="#6010c0" stop-opacity="0"></stop>
             </linearGradient>
-            <linearGradient id="left-glow-fade" gradientUnits="userSpaceOnUse" x1="10" y1="122" x2="33" y2="157">
-                <stop offset="0" stop-color="#5c0b8c" stop-opacity="0"></stop>
-                <stop offset="1" stop-color="#7c10b4"></stop>
-            </linearGradient>
-            <linearGradient id="right-glow" gradientUnits="userSpaceOnUse" x1="592" y1="125" x2="582" y2="180">
-                <stop offset="0" stop-color="#3605a0" stop-opacity=".75"></stop>
-                <stop offset=".4" stop-color="#4609ae" stop-opacity=".82"></stop>
-                <stop offset="1" stop-color="#3010d0" stop-opacity="0"></stop>
-            </linearGradient>
+            <radialGradient id="left-glow-fade" gradientUnits="userSpaceOnUse" cx="24" cy="151" r="38">
+                <stop offset="0" stop-color="#8014b8"></stop>
+                <stop offset=".45" stop-color="#7010a8" stop-opacity=".7"></stop>
+                <stop offset="1" stop-color="#5c0b8c" stop-opacity="0"></stop>
+            </radialGradient>
+            <radialGradient
+                id="right-glow"
+                gradientUnits="userSpaceOnUse"
+                cx="0"
+                cy="0"
+                r="1"
+                gradientTransform="translate(650 136) scale(84 54)"
+            >
+                <stop offset="0" stop-color="#4609ae" stop-opacity=".82"></stop>
+                <stop offset=".45" stop-color="#4008b0" stop-opacity=".8"></stop>
+                <stop offset="1" stop-color="#2c0cb8" stop-opacity="0"></stop>
+            </radialGradient>
             <linearGradient id="shard" gradientUnits="userSpaceOnUse" x1="0" y1="44" x2="0" y2="90">
                 <stop offset="0" stop-color="#16189a" stop-opacity=".85"></stop>
                 <stop offset="0.45" stop-color="#0a129c" stop-opacity=".9"></stop>
@@ -487,7 +495,7 @@ const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + 
 
     .view,
     .scanlines {
-        --width: clamp(100cqw, 150cqh - 12.5cqw, 197cqw);
+        --width: clamp(100cqw, 163cqh - 22cqw, 197cqw);
     }
 
     .view {
