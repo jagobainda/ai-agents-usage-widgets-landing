@@ -37,7 +37,7 @@
 
 :root {
     --taskbar: 3rem;
-    --bar: rgb(26 14 46 / 0.92);
+    --bar: rgb(14 6 28 / 0.84);
     --bar-line: rgb(150 120 200 / 0.4);
     --flyout: rgb(32 18 56 / 0.86);
     --line: rgb(255 255 255 / 0.09);

@@ -18,7 +18,7 @@ const { copy, widgets, hrefs, author } = Astro.props;
 <Flyout id="start" label={copy.label} align="centre" class="w-160">
     <div class="pane flex max-h-[inherit] flex-col">
         <div class="overflow-auto px-3 pt-6 pb-4 sm:px-7.75">
-            <h2 class="mb-3 px-2 leading-5 font-semibold sm:px-4">{copy.pinned}</h2>
+            <h2 class="mb-3 px-2 leading-5 font-semibold sm:px-7.75">{copy.pinned}</h2>
             <ul class="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))]">
                 {widgets.map(({ id, data }) => (
                     <li>
@@ -38,7 +38,7 @@ const { copy, widgets, hrefs, author } = Astro.props;
                     </li>
                 ))}
             </ul>
-            <h2 class="mt-5 mb-2 px-2 leading-5 font-semibold sm:px-4">{copy.recommended}</h2>
+            <h2 class="mt-5 mb-2 px-2 leading-5 font-semibold sm:px-7.75">{copy.recommended}</h2>
             <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))]">
                 {copy.links.map(({ icon, label, detail }, i) => (
                     <li>

@@ -177,11 +177,12 @@ test("texts on translucent surfaces have contrast over the brightest wallpaper",
                         !element.closest(".hot, .line, .sr-only, [aria-current]"),
                 )
                 .flatMap(element => {
-                    let opacity = 1;
+                    const foreground = channels(getComputedStyle(element).color);
+                    let opacity = foreground.alpha;
                     for (let parent = element; parent !== surface; parent = parent.parentElement!) {
                         opacity *= Number(getComputedStyle(parent).opacity);
                     }
-                    const text = mix(channels(getComputedStyle(element).color).colour, background, opacity);
+                    const text = mix(foreground.colour, background, opacity);
                     const [low, high] = [luminance(text), luminance(background)].sort((a, b) => a - b);
                     const contrast = (high + 0.05) / (low + 0.05);
                     return contrast < MINIMUM ? [`${element.textContent.trim()}: ${contrast.toFixed(2)}`] : [];

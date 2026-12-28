@@ -65,6 +65,22 @@ test("the panels keep the distances of the system", async ({ page }) => {
         expect({ width: box.width, left: box.x }).toEqual(expected);
         expect(height - box.y - box.height).toBe(60);
     }
+    await startButton(page).click();
+    const start = await visiblePane();
+    for (const name of [shell.start.pinned, shell.start.recommended]) {
+        const text = await page.getByRole("heading", { name }).evaluate(heading => {
+            const range = document.createRange();
+            range.selectNodeContents(heading);
+            return range.getBoundingClientRect().left;
+        });
+        expect(text - start.x).toBeCloseTo(63, 0);
+    }
+    const drawn = await page
+        .locator(".taskbar [popovertarget=start] use, .taskbar [data-app] use")
+        .evaluateAll(icons => icons.map(icon => Math.round(icon.getBoundingClientRect().width)));
+    expect(drawn).toHaveLength(3);
+    expect(Math.min(...drawn)).toBeGreaterThanOrEqual(23);
+
     await hiddenIcons(page).click();
     const [box, opener] = [await visiblePane(), (await hiddenIcons(page).boundingBox())!];
     expect([box.width, box.height]).toEqual([50, 50]);
