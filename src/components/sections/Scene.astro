@@ -1,62 +1,427 @@
 ---
-import { floorLines, mountainRange, palmTree, starField } from "../../lib/scenery";
+import { curve } from "../../lib/curves";
+import { facets, mountains, palms, SCENE, SKY_TOP, stars, sun } from "../../lib/scenery";
+import {
+    below,
+    railLines,
+    ridge,
+    road,
+    roadInk,
+    roadRows,
+    slidingRows,
+    spread,
+    terrain,
+    TERRAIN_TOP,
+} from "../../lib/terrain";
 
-const RADIALS = 44;
-const VANISHING_WIDTH = 0.03;
-
-const stars = [
-    { size: 1.2, opacity: 0.55, path: starField(110, 1600, 620, 7) },
-    { size: 2, opacity: 0.8, path: starField(45, 1600, 560, 23) },
-    { size: 3, opacity: 1, path: starField(12, 1600, 480, 91) },
-];
-const radials = Array.from({ length: RADIALS + 1 }, (_, i) => {
-    const x = (i / RADIALS) * 100;
-    return `M${50 + (x - 50) * VANISHING_WIDTH} 0L${x} 100`;
-}).join("");
-const palm = palmTree();
+const viewBox = `0 0 ${SCENE.width} ${SCENE.height}`;
+const [sunX, sunY] = sun.centre;
+const sides = terrain.map((patches, side) =>
+    patches.map((patch, depth) => {
+        const [from, to] = [patch.ink[0][0], patch.ink.at(-1)![0]];
+        return {
+            id: `terrain-${side}-${depth}`,
+            layer: ["far", "valley", "mound"][depth],
+            from,
+            to,
+            stops: spread(patch.ink),
+            clip: patch.clip,
+            body: below(patch),
+            ridge: ridge(patch),
+            rails: railLines(patch),
+            edge: curve(patch.rails.at(-1)!),
+            rows: slidingRows(patch, 0)
+                .filter(({ opacity }) => opacity > 0)
+                .map(({ path }) => path)
+                .join(""),
+        };
+    }),
+);
+const roadLanes = [-243, -168, -78, 0, 78, 168, 243].map(x => `M324 235L${324 + x * 2} 405`).join("");
 ---
 
-<div class="scene fixed inset-0 -z-10 overflow-hidden forced-colors:hidden" aria-hidden="true">
-    <svg
-        class="absolute inset-x-0 top-0 h-(--horizon) w-full"
-        viewBox="0 0 1600 620"
-        preserveAspectRatio="xMidYMin slice"
-    >
-        {stars.map(({ size, opacity, path }) => (
-            <path d={path} stroke="#fff" stroke-width={size} stroke-linecap="round" opacity={opacity} />
+<div
+    class="scene fixed inset-0 -z-10 overflow-hidden forced-colors:hidden"
+    style={`--terrain-height: ${(SCENE.height - TERRAIN_TOP) / SCENE.width}`}
+    aria-hidden="true"
+    data-scene
+>
+    <svg class="view" viewBox={viewBox}>
+        <defs>
+            <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="-300" x2="0" y2="210">
+                <stop offset="0" stop-color="#07001f"></stop>
+                <stop offset=".588" stop-color="#09012e"></stop>
+                <stop offset=".667" stop-color="#0a013a"></stop>
+                <stop offset=".745" stop-color="#090152"></stop>
+                <stop offset=".794" stop-color="#07036a"></stop>
+                <stop offset=".833" stop-color="#080a96"></stop>
+                <stop offset=".873" stop-color="#0a1cbe"></stop>
+                <stop offset=".912" stop-color="#0b30dc"></stop>
+                <stop offset=".951" stop-color="#1242f0"></stop>
+                <stop offset="1" stop-color="#1c4cf8"></stop>
+            </linearGradient>
+            <radialGradient id="dusk-left" gradientUnits="userSpaceOnUse" cx="0" cy="105" r="110">
+                <stop offset="0" stop-color="#210048"></stop>
+                <stop offset=".5" stop-color="#190040" stop-opacity=".7"></stop>
+                <stop offset="1" stop-color="#0c0024" stop-opacity="0"></stop>
+            </radialGradient>
+            <radialGradient id="dusk-right" gradientUnits="userSpaceOnUse" cx="655" cy="95" r="120">
+                <stop offset="0" stop-color="#130048"></stop>
+                <stop offset=".6" stop-color="#12004c" stop-opacity=".8"></stop>
+                <stop offset="1" stop-color="#0c0050" stop-opacity="0"></stop>
+            </radialGradient>
+            <linearGradient id="facet-ink" gradientUnits="userSpaceOnUse" x1="0" y1="-46" x2="0" y2="0">
+                <stop offset="0" stop-color="#4a3cae" stop-opacity="0"></stop>
+                <stop offset="1" stop-color="#4a3cae"></stop>
+            </linearGradient>
+            <radialGradient id="trunk-glow" gradientUnits="userSpaceOnUse" cx="46" cy="168" r="34">
+                <stop offset="0" stop-color="#5c10c8" stop-opacity=".75"></stop>
+                <stop offset="1" stop-color="#5c10c8" stop-opacity="0"></stop>
+            </radialGradient>
+            <radialGradient id="dawn" gradientUnits="userSpaceOnUse" cx="495" cy="180" r="75">
+                <stop offset="0" stop-color="#0a5aff" stop-opacity=".75"></stop>
+                <stop offset="1" stop-color="#0a30ff" stop-opacity="0"></stop>
+            </radialGradient>
+            <linearGradient id="left-glow" gradientUnits="userSpaceOnUse" x1="0" y1="105" x2="0" y2="152">
+                <stop offset="0" stop-color="#50097c" stop-opacity=".45"></stop>
+                <stop offset=".45" stop-color="#6e0e9c" stop-opacity=".85"></stop>
+                <stop offset="1" stop-color="#9014c0"></stop>
+            </linearGradient>
+            <linearGradient id="left-glow-fade" gradientUnits="userSpaceOnUse" x1="10" y1="122" x2="33" y2="157">
+                <stop offset="0" stop-color="#5c0b8c" stop-opacity="0"></stop>
+                <stop offset="1" stop-color="#8d14bc"></stop>
+            </linearGradient>
+            <linearGradient id="right-glow" gradientUnits="userSpaceOnUse" x1="590" y1="125" x2="600" y2="195">
+                <stop offset="0" stop-color="#3c0494" stop-opacity=".7"></stop>
+                <stop offset=".45" stop-color="#3c08b0" stop-opacity=".75"></stop>
+                <stop offset="1" stop-color="#2410d8" stop-opacity="0"></stop>
+            </linearGradient>
+            <linearGradient id="shard" gradientUnits="userSpaceOnUse" x1="0" y1="44" x2="0" y2="92">
+                <stop offset="0" stop-color="#1c1e9c" stop-opacity=".8"></stop>
+                <stop offset="1" stop-color="#0a16b0"></stop>
+            </linearGradient>
+            <linearGradient id="halo-colour" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
+                <stop offset="0" stop-color="#f400b4"></stop>
+                <stop offset=".35" stop-color="#ee00b8"></stop>
+                <stop offset=".48" stop-color="#cc00c4"></stop>
+                <stop offset=".6" stop-color="#8c00e4"></stop>
+                <stop offset=".7" stop-color="#5c08f4"></stop>
+                <stop offset=".78" stop-color="#3430ff" stop-opacity=".9"></stop>
+                <stop offset="1" stop-color="#3060ff" stop-opacity="0"></stop>
+            </linearGradient>
+            <radialGradient id="halo-shape" gradientUnits="userSpaceOnUse" cx={sunX} cy={sunY} r="200">
+                <stop offset=".735" stop-color="#fff"></stop>
+                <stop offset=".765" stop-color="#d0d0d0"></stop>
+                <stop offset=".8" stop-color="#707070"></stop>
+                <stop offset=".8375" stop-color="#363636"></stop>
+                <stop offset=".875" stop-color="#1a1a1a"></stop>
+                <stop offset=".915" stop-color="#080808"></stop>
+                <stop offset=".97" stop-color="#000"></stop>
+            </radialGradient>
+            <mask id="halo" maskUnits="userSpaceOnUse" x="100" y="-80" width="448" height="420">
+                <rect x="100" y="-80" width="448" height="420" fill="url(#halo-shape)"></rect>
+            </mask>
+            <linearGradient id="sun-gaps" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="206">
+                <stop offset="0" stop-color="#e808cc"></stop>
+                <stop offset=".1" stop-color="#e208d8"></stop>
+                <stop offset=".2" stop-color="#d806e8"></stop>
+                <stop offset=".35" stop-color="#c012ee"></stop>
+                <stop offset=".45" stop-color="#ae14fa"></stop>
+                <stop offset=".57" stop-color="#8840fc"></stop>
+                <stop offset=".65" stop-color="#7a40f4"></stop>
+                <stop offset=".76" stop-color="#5264f2"></stop>
+                <stop offset=".84" stop-color="#4478f8"></stop>
+                <stop offset="1" stop-color="#6a70f0"></stop>
+            </linearGradient>
+            <linearGradient id="sun-face" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
+                <stop offset="0" stop-color="#ffa30c"></stop>
+                <stop offset=".12" stop-color="#ff9e10"></stop>
+                <stop offset=".22" stop-color="#fe981a"></stop>
+                <stop offset=".34" stop-color="#ff9032"></stop>
+                <stop offset=".45" stop-color="#ff8646"></stop>
+                <stop offset=".49" stop-color="#ff7e5e"></stop>
+                <stop offset=".54" stop-color="#fe7664"></stop>
+                <stop offset=".585" stop-color="#fe76a0"></stop>
+                <stop offset=".64" stop-color="#ff7eae"></stop>
+                <stop offset=".7" stop-color="#ff70ca"></stop>
+                <stop offset=".73" stop-color="#fc60e6"></stop>
+                <stop offset=".77" stop-color="#fc5cf8"></stop>
+                <stop offset=".83" stop-color="#de62fc"></stop>
+                <stop offset=".88" stop-color="#e060ff"></stop>
+                <stop offset=".95" stop-color="#b06cfe"></stop>
+                <stop offset="1" stop-color="#bc5cff"></stop>
+            </linearGradient>
+            <clipPath id="sun-bands">
+                {sun.bands.map(([top, bottom]) => (
+                    <rect x="170" y={top} width="308" height={bottom - top} />
+                ))}
+            </clipPath>
+            <clipPath id="sun-disc">
+                <circle cx={sunX} cy={sunY} r={sun.radius}></circle>
+            </clipPath>
+            <linearGradient id="low-body" gradientUnits="userSpaceOnUse" x1="0" y1="184" x2="0" y2="225">
+                <stop offset="0" stop-color="#4a00a0"></stop>
+                <stop offset="1" stop-color="#42009a"></stop>
+            </linearGradient>
+            <linearGradient id="left-body" gradientUnits="userSpaceOnUse" x1="100" y1="170" x2="190" y2="260">
+                <stop offset="0" stop-color="#36006c"></stop>
+                <stop offset=".6" stop-color="#2c0066"></stop>
+                <stop offset="1" stop-color="#3a0090"></stop>
+            </linearGradient>
+            <linearGradient id="right-body" gradientUnits="userSpaceOnUse" x1="350" y1="0" x2="560" y2="0">
+                <stop offset="0" stop-color="#4c0098"></stop>
+                <stop offset=".25" stop-color="#2a0066"></stop>
+                <stop offset=".6" stop-color="#340078"></stop>
+                <stop offset="1" stop-color="#30007a"></stop>
+            </linearGradient>
+            <linearGradient id="front-body" gradientUnits="userSpaceOnUse" x1="0" y1="208" x2="0" y2="256">
+                <stop offset="0" stop-color="#4a0092"></stop>
+                <stop offset=".6" stop-color="#36008a"></stop>
+                <stop offset="1" stop-color="#4008b8"></stop>
+            </linearGradient>
+            <linearGradient id="front-haze" gradientUnits="userSpaceOnUse" x1="200" y1="0" x2="436" y2="0">
+                <stop offset="0" stop-color="#d020d8" stop-opacity=".7"></stop>
+                <stop offset=".2" stop-color="#b018d0" stop-opacity=".35"></stop>
+                <stop offset=".42" stop-color="#a010c8" stop-opacity="0"></stop>
+                <stop offset=".8" stop-color="#a010c8" stop-opacity="0"></stop>
+                <stop offset="1" stop-color="#b018d0" stop-opacity=".3"></stop>
+            </linearGradient>
+            <linearGradient id="mountain-ink" gradientUnits="userSpaceOnUse" x1="0" y1="130" x2="0" y2="256">
+                <stop offset="0" stop-color="#c248e0"></stop>
+                <stop offset=".5" stop-color="#cc34dc"></stop>
+                <stop offset="1" stop-color="#d834e4"></stop>
+            </linearGradient>
+            <linearGradient id="valley-0" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="210" y2="262">
+                <stop offset="0" stop-color="#26004c"></stop>
+                <stop offset=".25" stop-color="#28005e"></stop>
+                <stop offset=".45" stop-color="#22007c"></stop>
+                <stop offset=".62" stop-color="#1800a2"></stop>
+                <stop offset=".8" stop-color="#1414b0"></stop>
+                <stop offset="1" stop-color="#1a50c8"></stop>
+            </linearGradient>
+            <linearGradient id="valley-1" gradientUnits="userSpaceOnUse" x1="648" y1="200" x2="438" y2="262">
+                <stop offset="0" stop-color="#28004c"></stop>
+                <stop offset=".25" stop-color="#2e0064"></stop>
+                <stop offset=".45" stop-color="#2a0080"></stop>
+                <stop offset=".62" stop-color="#1c009c"></stop>
+                <stop offset=".8" stop-color="#1410b4"></stop>
+                <stop offset="1" stop-color="#1a50c8"></stop>
+            </linearGradient>
+            <linearGradient id="far-0" gradientUnits="userSpaceOnUse" x1="95" y1="0" x2="240" y2="0">
+                <stop offset="0" stop-color="#1408a0"></stop>
+                <stop offset=".5" stop-color="#0c10b0"></stop>
+                <stop offset="1" stop-color="#1060d0"></stop>
+            </linearGradient>
+            <linearGradient id="far-1" gradientUnits="userSpaceOnUse" x1="545" y1="0" x2="406" y2="0">
+                <stop offset="0" stop-color="#1408a0"></stop>
+                <stop offset=".5" stop-color="#0c10b0"></stop>
+                <stop offset="1" stop-color="#1060d0"></stop>
+            </linearGradient>
+            <linearGradient id="mound-0" gradientUnits="userSpaceOnUse" x1="0" y1="280" x2="165" y2="280">
+                <stop offset="0" stop-color="#4c0088"></stop>
+                <stop offset=".3" stop-color="#5c00a4"></stop>
+                <stop offset=".6" stop-color="#4c00ae"></stop>
+                <stop offset="1" stop-color="#2c18b4"></stop>
+            </linearGradient>
+            <linearGradient id="mound-1" gradientUnits="userSpaceOnUse" x1="648" y1="280" x2="496" y2="280">
+                <stop offset="0" stop-color="#5e008c"></stop>
+                <stop offset=".35" stop-color="#6a00a4"></stop>
+                <stop offset=".7" stop-color="#5400b0"></stop>
+                <stop offset="1" stop-color="#3c10b8"></stop>
+            </linearGradient>
+            <linearGradient id="road" gradientUnits="userSpaceOnUse" x1="0" y1="256" x2="0" y2="372">
+                <stop offset="0.000" stop-color="#62baf6"></stop>
+                <stop offset="0.017" stop-color="#36f2fe"></stop>
+                <stop offset="0.069" stop-color="#2ee4fa"></stop>
+                <stop offset="0.103" stop-color="#2ac4ee"></stop>
+                <stop offset="0.147" stop-color="#2caae6"></stop>
+                <stop offset="0.198" stop-color="#3292dc"></stop>
+                <stop offset="0.241" stop-color="#2c76d6"></stop>
+                <stop offset="0.293" stop-color="#2a62d4"></stop>
+                <stop offset="0.345" stop-color="#2044c8"></stop>
+                <stop offset="0.388" stop-color="#1a20c0"></stop>
+                <stop offset="0.440" stop-color="#2e0cc4"></stop>
+                <stop offset="0.560" stop-color="#2c04b8"></stop>
+                <stop offset="1.000" stop-color="#2400a0"></stop>
+            </linearGradient>
+            {Object.entries(roadInk).map(([name, stops]) => (
+                <linearGradient
+                    id={`road-${name}`}
+                    gradientUnits="userSpaceOnUse"
+                    x1="0"
+                    y1={stops[0][0]}
+                    x2="0"
+                    y2={stops.at(-1)![0]}
+                >
+                    {spread(stops).map(({ offset, colour }) => (
+                        <stop offset={offset} stop-color={colour} />
+                    ))}
+                </linearGradient>
+            ))}
+            <linearGradient id="lanes" gradientUnits="userSpaceOnUse" x1="0" y1="258" x2="0" y2="320">
+                <stop offset="0" stop-color="#50ecff" stop-opacity="0"></stop>
+                <stop offset=".15" stop-color="#50e4ff" stop-opacity=".7"></stop>
+                <stop offset=".5" stop-color="#5cd4ff"></stop>
+                <stop offset="1" stop-color="#94d0ff"></stop>
+            </linearGradient>
+            {sides.flat().map(({ id, from, to, stops, clip }) => (
+                <>
+                    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={from} y1="0" x2={to} y2="0">
+                        {stops.map(({ offset, colour }) => (
+                            <stop offset={offset} stop-color={colour} />
+                        ))}
+                    </linearGradient>
+                    {clip && (
+                        <clipPath id={`${id}-clip`}>
+                            <path d={clip} />
+                        </clipPath>
+                    )}
+                </>
+            ))}
+            <filter id="soft" filterUnits="userSpaceOnUse" x="170" y="-10" width="308" height="230">
+                <feGaussianBlur stdDeviation="2.2 9"></feGaussianBlur>
+            </filter>
+            <filter
+                id="glow"
+                filterUnits="userSpaceOnUse"
+                x="-40"
+                y="100"
+                width="728"
+                height="300"
+                color-interpolation-filters="sRGB"
+            >
+                <feGaussianBlur stdDeviation="1.7" result="halo"></feGaussianBlur>
+                <feMerge>
+                    <feMergeNode in="halo"></feMergeNode>
+                    <feMergeNode in="SourceGraphic"></feMergeNode>
+                </feMerge>
+            </filter>
+        </defs>
+
+        <g>
+            <rect x="-40" y={SKY_TOP} width="728" height={260 - SKY_TOP} fill="url(#sky)"></rect>
+            <rect x="-40" y="-40" width="200" height="280" fill="url(#dusk-left)"></rect>
+            <rect x="500" y="-40" width="200" height="280" fill="url(#dusk-right)"></rect>
+            <rect x="420" y="105" width="150" height="150" fill="url(#dawn)"></rect>
+            <circle cx="46" cy="168" r="34" fill="url(#trunk-glow)"></circle>
+            <path d={facets.leftGlow} fill="url(#left-glow)"></path>
+            <path d={facets.leftGlowFade} fill="url(#left-glow-fade)"></path>
+            <path d={facets.rightGlow} fill="url(#right-glow)"></path>
+            <path d={facets.shard} fill="url(#shard)"></path>
+            <path d={facets.window} fill="#120e8a"></path>
+            <path d={facets.windowEdge} class="facet-edge"></path>
+            <path d={facets.lines} class="facet"></path>
+            <path d="M-10 58.4L35 58.6" class="facet"></path>
+            <path d={stars.bright} class="stars bright"></path>
+            <path d={stars.faint} class="stars"></path>
+        </g>
+
+        <g>
+            <rect x="100" y="-80" width="448" height="300" fill="url(#halo-colour)" mask="url(#halo)"></rect>
+            <g clip-path="url(#sun-disc)">
+                <rect x="170" y="-10" width="308" height="230" fill="url(#sun-gaps)"></rect>
+                <g clip-path="url(#sun-bands)">
+                    <rect x="170" y="-10" width="308" height="230" fill="url(#sun-face)"></rect>
+                    <path d={sun.streaks} class="streaks" filter="url(#soft)"></path>
+                </g>
+                {sun.bands.map(([top, bottom]) => (
+                    <path d={`M170 ${top + 0.5}h308M170 ${bottom - 0.5}h308`} class="band-edge" />
+                ))}
+            </g>
+        </g>
+
+        {mountains.map(({ name, ridge, body, mesh }) => (
+            <g class:list={["mountain", name]}>
+                <path d={body} fill={`url(#${name}-body)`} />
+                {name === "front" && <path d={body} fill="url(#front-haze)" />}
+                <g filter="url(#glow)">
+                    <path d={mesh} />
+                    <path d={ridge} class="ridge" />
+                </g>
+            </g>
+        ))}
+
+        {["far", "valley", "mound"].map((layer, depth) => (
+            <g class={layer}>
+                {sides.map((patches, side) => {
+                    const { id, clip, body, ridge, rails, rows } = patches[depth];
+                    return (
+                        <>
+                            <path d={body} fill={`url(#${layer}-${side})`} />
+                            <g
+                                class="mesh"
+                                stroke={`url(#${id})`}
+                                clip-path={clip && `url(#${id}-clip)`}
+                                filter="url(#glow)"
+                            >
+                                <path d={rails} />
+                                <path d={ridge} class="ridge" />
+                                <path d={rows} class="rows" />
+                            </g>
+                        </>
+                    );
+                })}
+            </g>
+        ))}
+
+        <path d={road} fill="url(#road)"></path>
+        <clipPath id="road-clip">
+            <path d={road}></path>
+        </clipPath>
+        <g class="rows" clip-path="url(#road-clip)">
+            {roadRows(0).map(({ path, opacity, width }) => (
+                <g opacity={opacity}>
+                    <path d={path} class="road-shade" stroke-width={width * 2.6} />
+                    <path d={path} class="road-row" stroke-width={width} />
+                </g>
+            ))}
+        </g>
+    </svg>
+    <canvas class="terrain absolute inset-x-0 bottom-0 w-full"></canvas>
+    <svg class="view palms" viewBox={viewBox}>
+        <defs>
+            <linearGradient id="palm-body" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#4400a8" stop-opacity=".45"></stop>
+                <stop offset=".45" stop-color="#3400a0" stop-opacity=".6"></stop>
+                <stop offset="1" stop-color="#22008c" stop-opacity=".95"></stop>
+            </linearGradient>
+            <radialGradient id="palm-crown">
+                <stop offset="0" stop-color="#10047c"></stop>
+                <stop offset=".5" stop-color="#140484"></stop>
+                <stop offset="1" stop-color="#1c0088" stop-opacity="0"></stop>
+            </radialGradient>
+            <filter
+                id="aura"
+                filterUnits="userSpaceOnUse"
+                x="-40"
+                y="20"
+                width="728"
+                height="290"
+                color-interpolation-filters="sRGB"
+            >
+                <feGaussianBlur stdDeviation="2.1"></feGaussianBlur>
+            </filter>
+            {palms.map(({ outline }, i) => (
+                <path id={`palm-${i}`} d={outline} />
+            ))}
+        </defs>
+        <path d={roadLanes} class="lanes" clip-path="url(#road-clip)"></path>
+        {sides.map(patches => {
+            const { id, edge } = patches[2];
+            return <path d={edge} stroke={`url(#${id})`} class="kerb" />;
+        })}
+        {palms.map(({ size, crown: [x, y, radius] }, i) => (
+            <g class={size}>
+                <use href={`#palm-${i}`} fill="url(#palm-body)" />
+                <use href={`#palm-${i}`} class="aura" filter="url(#aura)" />
+                <circle cx={x} cy={y} r={radius * (size === "small" ? 1 : 1.6)} fill="url(#palm-crown)" />
+                <use href={`#palm-${i}`} class="cold" />
+                <use href={`#palm-${i}`} class="warm" />
+                <use href={`#palm-${i}`} class="neon" />
+            </g>
         ))}
     </svg>
-    <div class="bloom absolute"></div>
-    <div class="sun absolute"></div>
-    {["left", "right"].map((side, i) => (
-        <svg class:list={["range absolute", side]} viewBox="0 0 300 100" preserveAspectRatio="none">
-            {mountainRange(i === 0 ? 5 : 41).map(strip => (
-                <path d={strip} />
-            ))}
-        </svg>
-    ))}
-    <div class="floor absolute inset-x-0 bottom-0">
-        <svg class="radials absolute top-0 h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path d={radials} />
-        </svg>
-        {floorLines(16, 0.5).map(({ top, travel, cruise, brake }) => (
-            <i
-                class="absolute inset-x-0"
-                style={{ top: `${top * 100}%`, "--travel": travel, "--cruise": cruise, "--brake": brake }}
-            />
-        ))}
-        <div class="haze absolute inset-x-0 top-0"></div>
-    </div>
-    <div class="skyline absolute inset-x-0"></div>
-    {["violet", "magenta"].map(colour => (
-        <svg class:list={["palm absolute", colour]} viewBox="-165 -135 340 470">
-            {palm.leaves.map(leaf => (
-                <path d={leaf} />
-            ))}
-            <path d={palm.trunk} fill="none" />
-        </svg>
-    ))}
-    <div class="screen absolute inset-0"></div>
+    <div class="scanlines absolute inset-0"></div>
 </div>
 
 <script>
@@ -65,197 +430,173 @@ const palm = palmTree();
 
 <style>
     .scene {
-        --horizon: 63svh;
-        --centre: var(--scene-centre, 50%);
-        --radius: var(--sun-radius, min(15.5svh, 38vw));
-        background: linear-gradient(
-            var(--color-night),
-            var(--color-violet) 28svh,
-            var(--color-plum) 50svh,
-            var(--color-horizon) var(--horizon)
-        );
+        container-type: size;
+        background: var(--color-night);
     }
 
-    .bloom,
-    .sun {
-        left: var(--centre);
-        aspect-ratio: 1;
-        translate: -50% 0;
+    .view,
+    .terrain,
+    .scanlines {
+        --width: clamp(100cqw, 133cqh, 187.3cqw);
     }
 
-    .bloom {
-        top: calc(var(--horizon) - var(--radius) * 2.25);
-        width: calc(var(--radius) * 3.2);
-        background: radial-gradient(closest-side, var(--color-pink), transparent);
+    .view {
+        position: absolute;
+        bottom: var(--taskbar);
+        left: calc(50% - var(--width) / 2);
+        width: var(--width);
+        overflow: visible;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .terrain {
+        height: calc(var(--taskbar) + var(--width) * var(--terrain-height));
+    }
+
+    .facet {
+        stroke: url(#facet-ink);
+        stroke-width: 0.8;
+        opacity: 0.7;
+    }
+
+    .facet-edge {
+        stroke: #3a34b4;
+        stroke-width: 0.8;
+        opacity: 0.7;
+    }
+
+    .stars {
+        stroke: #8f86c8;
+        stroke-width: 0.9;
         opacity: 0.55;
     }
 
-    .sun {
-        top: calc(var(--horizon) - var(--radius) * 1.66);
-        width: calc(var(--radius) * 2);
-        border-radius: 50%;
-        background: linear-gradient(
-            var(--color-sun-top),
-            var(--color-sun-mid) 45%,
-            var(--color-pink) 75%,
-            var(--color-sun-base)
-        );
-        mask: linear-gradient(
-            #000 47%,
-            transparent 47% 48.5%,
-            #000 48.5% 54.5%,
-            transparent 54.5% 57%,
-            #000 57% 62.5%,
-            transparent 62.5% 66%,
-            #000 66% 70.5%,
-            transparent 70.5% 75%,
-            #000 75% 78.5%,
-            transparent 78.5% 84%,
-            #000 84%
-        );
+    .stars.bright {
+        stroke: #d8d0ff;
+        stroke-width: 1.4;
+        opacity: 0.85;
     }
 
-    .range {
-        top: calc(var(--horizon) - var(--range-height, 15svh));
-        height: var(--range-height, 15svh);
-        fill: #1a0540;
-        stroke: var(--color-magenta);
+    .band-edge {
+        stroke: #ff8ad0;
+        stroke-width: 0.9;
+        opacity: 0.35;
+    }
+
+    .streaks {
+        stroke: #f0583c;
+        stroke-width: 5;
+        opacity: 0.18;
+    }
+
+    .mountain {
+        stroke: url(#mountain-ink);
+        stroke-width: 0.85;
+    }
+
+    .mountain > path {
+        stroke: none;
+    }
+
+    .mountain .ridge {
+        stroke: #a834dc;
+        stroke-width: 0.9;
+    }
+
+    .mountain:is(.low, .right, .front) .ridge {
+        opacity: 0.45;
+    }
+
+    .mesh {
+        stroke-width: 0.85;
+    }
+
+    .kerb {
+        stroke-width: 1.3;
+    }
+
+    .road-shade {
+        stroke: url(#road-shade);
+        opacity: 0.6;
+    }
+
+    .road-row {
+        stroke: url(#road-row);
+    }
+
+    .lanes {
+        stroke: url(#lanes);
+        stroke-width: 1.3;
+    }
+
+    :global([data-wallpaper]) .rows {
+        display: none;
+    }
+
+    .aura {
+        stroke: #6414f4;
+        stroke-width: 5.4;
+        opacity: 0.9;
+    }
+
+    .cold {
+        stroke: #4cd4ff;
+        translate: -0.35px -0.3px;
+    }
+
+    .warm {
+        stroke: #f084f8;
+        translate: 0.35px 0.3px;
+    }
+
+    .neon {
+        stroke: #b4c8ff;
         stroke-width: 0.7;
-        stroke-linejoin: round;
-        filter: drop-shadow(0 0 3px var(--color-magenta));
     }
 
-    .range path {
-        vector-effect: non-scaling-stroke;
+    .large {
+        stroke-width: 1;
     }
 
-    .range.left {
-        left: 0;
-        width: calc(var(--centre) - var(--radius) * 0.35);
+    .medium {
+        stroke-width: 0.95;
     }
 
-    .range.right {
-        left: calc(var(--centre) + var(--radius) * 0.35);
-        width: calc(100% - var(--centre) - var(--radius) * 0.35);
-        scale: -1 1;
+    :is(.medium, .small) .cold {
+        stroke: #80a8ff;
     }
 
-    .floor {
-        top: var(--horizon);
-        overflow: hidden;
-        container-type: size;
-        background: linear-gradient(var(--color-floor), var(--color-abyss));
+    :is(.medium, .small) .warm {
+        stroke: #dc88ff;
     }
 
-    .floor i {
-        height: 2px;
-        margin-top: -1px;
-        background: var(--color-cyan);
-        box-shadow: 0 0 7px var(--color-cyan);
+    :is(.medium, .small) .neon {
+        stroke: #bcb4ff;
     }
 
-    .radials {
-        left: var(--centre);
-        width: max(320vw, 3200px);
-        translate: -50% 0;
-        stroke: var(--color-cyan);
-        stroke-width: 1.6;
-        filter: drop-shadow(0 0 3px var(--color-cyan));
+    .small .neon {
+        stroke-width: 0.5;
     }
 
-    .radials path {
-        vector-effect: non-scaling-stroke;
+    .small {
+        stroke-width: 0.6;
     }
 
-    .haze {
-        height: 26%;
-        background: linear-gradient(var(--color-floor), transparent);
+    .small circle {
+        fill: #2210a4;
+        fill-opacity: 0.85;
     }
 
-    .skyline {
-        top: calc(var(--horizon) - 40px);
-        height: 42px;
-        border-bottom: 2px solid var(--color-horizon-line);
-        background: linear-gradient(transparent, rgb(255 61 242 / 0.5));
-        filter: drop-shadow(0 0 8px var(--color-magenta));
+    .small .aura {
+        stroke-width: 2.5;
+        opacity: 0.7;
     }
 
-    .palm {
-        --height: 27svh;
-        top: calc(67svh - var(--height));
-        height: var(--height);
-        overflow: visible;
-        fill: rgb(20 4 46 / 0.75);
-        stroke-width: 3.4;
-        stroke-linejoin: round;
-        stroke-linecap: round;
-    }
-
-    .palm.violet {
-        left: calc(var(--height) * -0.14);
-        stroke: var(--color-neon-violet);
-        filter: drop-shadow(0 0 3px var(--color-neon-violet)) drop-shadow(0 0 10px var(--color-neon-violet));
-    }
-
-    .palm.magenta {
-        right: calc(var(--height) * -0.14);
-        stroke: var(--color-magenta);
-        scale: -1 1;
-        filter: drop-shadow(0 0 3px var(--color-magenta)) drop-shadow(0 0 10px var(--color-magenta));
-    }
-
-    .screen {
-        background:
-            repeating-linear-gradient(rgb(0 0 0 / 0.2) 0 1px, transparent 1px 4px),
-            radial-gradient(ellipse 80% 75%, transparent 60%, rgb(5 0 15 / 0.6));
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        :global(:is([data-ambience="on"], [data-ambience="paused"])) .floor i {
-            animation:
-                approach 1.6s var(--cruise) 2,
-                approach 1.6s 3.2s var(--brake);
-        }
-
-        :global(:is([data-ambience="on"], [data-ambience="paused"])) .bloom {
-            animation: breathe 4s ease-in-out;
-        }
-
-        :global([data-ambience="paused"]) .floor i,
-        :global([data-ambience="paused"]) .bloom {
-            animation-play-state: paused;
-        }
-    }
-
-    @keyframes approach {
-        to {
-            transform: translateY(calc(var(--travel) * 100cqh));
-        }
-    }
-
-    @keyframes breathe {
-        50% {
-            opacity: 0.85;
-        }
-    }
-
-    @media (min-width: 64rem) {
-        .scene {
-            --radius: var(--sun-radius, min(23svh, 17vw));
-            --range-height: 20svh;
-        }
-
-        .range {
-            stroke-width: 1.1;
-        }
-
-        .palm {
-            --height: 54svh;
-            top: calc(80svh - var(--height));
-        }
-
-        .palm.magenta {
-            right: var(--right-palm, calc(var(--height) * -0.14));
-        }
+    .scanlines {
+        --period: round(up, var(--width) / 324, 1px);
+        background: repeating-linear-gradient(rgb(0 0 24 / 0.07) 0 25%, transparent 50% 75%, rgb(0 0 24 / 0.07));
+        background-size: 100% var(--period);
     }
 </style>

@@ -130,6 +130,8 @@ test("the keyboard reaches the tray and the arrows choose, with visible focus", 
 test("the indicator travels to the chosen widget and the loop stops", async ({ page }) => {
     await openPaused(page);
     await page.evaluate(() => {
+        Object.defineProperty(document, "hidden", { value: true });
+        document.dispatchEvent(new Event("visibilitychange"));
         const request = window.requestAnimationFrame.bind(window);
         document.documentElement.dataset.frames = "0";
         window.requestAnimationFrame = callback => {

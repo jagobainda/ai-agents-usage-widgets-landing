@@ -20,8 +20,8 @@ Astro (static, with the standalone `@astrojs/node` server) · Tailwind CSS · Ty
 astro-icon · `@astrojs/sitemap` · Prettier · Playwright + axe · GitHub Actions CI (build / end-to-end / type check / format /
 audit) · Dependabot.
 
-The synthwave scene is SVG and CSS generated at build time. The tray moves with a small spring that can be interrupted at any
-point, and all motion respects reduced motion.
+The synthwave wallpaper is drawn with code: SVG generated at build time and a small canvas for the moving road. The tray
+moves with a small spring that can be interrupted at any point, and all motion respects reduced motion.
 
 ## Development
 

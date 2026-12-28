@@ -2,7 +2,7 @@
 
 Choosing a widget is the only interactive motion and it can be interrupted at any point, so it uses the critically damped
 spring in `src/lib/spring.ts`, which keeps position and velocity when the target changes. A single value, the position of the
-selector measured in icons, moves the indicator and the five popups. Press feedback, fades and the ambience are CSS.
+selector measured in icons, moves the indicator and the five popups. Press feedback and fades are CSS.
 
 Nothing used animejs, so it was uninstalled, as the template asks.
 

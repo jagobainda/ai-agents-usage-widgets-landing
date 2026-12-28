@@ -1,23 +1,26 @@
-# Synthwave scene with Apple motion
+# Synthwave wallpaper drawn with code
 
-The page is a Windows desktop whose wallpaper is a synthwave sunset, drawn at build time by `src/lib/scenery.ts` as inline
-SVG and CSS. The floor uses loose lines instead of the usual plane with `rotateX`, which Chromium painted over the panels.
+The page is a Windows desktop whose wallpaper copies one reference picture element by element, without its cars. It is drawn
+with code only: no raster image, video or traced file may be a background, a texture or a layer, and a test enforces it. The
+copy wins over the synthwave style wherever the two disagree.
 
-The exceptions to the style are for legibility. The scanlines and the vignette stay behind the content. The dark band of the
-chrome title is lighter than usual because the letters would split at phone sizes. The main button has dark text, 6.1:1 or
-more on its gradient, because white stays below 3.4:1. There is no car because the panel covers the road.
-Reading text always sits on a panel. The scene is hidden with forced colours.
+Every shape in `src/lib/scenery.ts` and `src/lib/terrain.ts` was placed by hand, in the 648 × 321 units of the reference, so
+the numbers are measurements and must not be tidied up. At that ratio and without a taskbar the scene matches the reference.
+Elsewhere it keeps its proportions, rests on the taskbar and gains sky, or loses it on very wide screens. Portrait screens
+crop the sides until the sun fills 85% of the width.
 
-The panel of the introduction has an opacity of 0.90: the scene still shows through, and the muted note keeps at least 7.9:1
-over the brightest colours. With reduced transparency the panel and its buttons are opaque, and with more contrast the edges
-of the panel and the taskbar are solid ice. The fonts are Fontsource packages served from this domain, so that a visit sends
-no request to a third party.
+The sky, sun, mountains and palms are SVG made at build time. Only the terrain moves. The road and the hills are nets: the
+rails stay still and the rows slide along them towards the viewer. A row ends its cycle exactly where the next one started,
+so the loop has no seam and the outline of the hills never changes. A height function in perspective would be shorter, but it
+could not follow the hills of the reference. The build and `src/scripts/scene.ts` share the geometry: the SVG holds the first
+row positions for the first paint and for visits without JavaScript, and a 2D canvas between the scenery and the palms
+replaces them, so that each frame redraws the rows and nothing else. The canvas uses at most two pixels per CSS pixel.
 
-Synthwave decides how the page looks and Apple Motion how it behaves. The style asks for a floor that moves in a loop, but
-WCAG 2.2.2 requires a pause control for automatic motion longer than five seconds, and Apple Motion rejects idle loops. The
-ambience therefore runs once: the floor advances for 4.8 s and brakes, the sun breathes for 4 s and the script flashes twice.
-Each line moves with `transform` to the place of the next one, and its `linear()` easing keeps the perspective.
+The road never stops by itself, since the point of the wallpaper is an endless drive. WCAG 2.2.2 then requires a way to
+pause it, so `toggleWallpaper` exists for a visible switch in the desktop. The motion also stops while the tab is hidden, and
+it starts stopped with reduced motion. `data-wallpaper` on the root element says whether it is `running` or `paused`.
 
-The scene and the title are static until `src/scripts/scene.ts` starts the ambience, so nothing moves that the script cannot
-pause: it pauses while the tab is hidden and ends for good when reduced motion is on. Every animation starts from the static
-state, so the start shows no jump.
+Reading text always sits on a panel. The panel of the introduction has an opacity of 0.90; with reduced transparency it is
+opaque, and with more contrast its edges and those of the taskbar are solid ice. The dark band of the chrome title is lighter
+than usual because the letters would split at phone sizes. The main button has dark text because white stays below 3.4:1. The
+scene is hidden with forced colours. The fonts are served from this domain, so that a visit sends no request to a third party.
