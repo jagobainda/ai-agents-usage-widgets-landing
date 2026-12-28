@@ -41,6 +41,11 @@ from the road to be beside the hill when it reaches that point. The palms of the
 them over the hill, and leave after one pass. From then on `grove` alone repeats, so the first lap is the only one that starts
 with the traced palms, and every later lap joins the next without a seam.
 
+A palm that faded in for many seconds showed the sun through its leaves. Now each palm of `grove` has an opaque dark silhouette
+under its lights: the silhouette fades in within one row, far away and over the mountains, and the lights take longer to come
+on. Six of them appear at depth 110. The other four would already be nearer than that in the first frame, so they wait until
+depth 80. The traced palms have no silhouette, because the reference shows a little sky through them.
+
 Each palm belongs to one depth. It grows from the vanishing point as a flat shape, which keeps its outline, and leaves by
 its side. Its lines thicken more slowly than the shape, so that near palms stay fine. `grove` has ten palms, four more than the
 reference, so that both sides always show one, also on a phone.

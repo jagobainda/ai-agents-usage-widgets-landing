@@ -208,13 +208,27 @@ test("each palm appears far away inside the haze and leaves by its side", () => 
             if (find(now, palm, depth - step)) continue;
             exits.push(outline.every(([x]) => (root[0] < VANISHING_POINT[0] ? x < 0 : x > SCENE.width)));
         }
-        for (const { palm, depth, haze } of now) if (!find(before, palm, depth + step)) arrivals.push(haze);
+        for (const { palm, depth, presence } of now) if (!find(before, palm, depth + step)) arrivals.push(presence);
         before = now;
     }
     expect(exits.length).toBeGreaterThanOrEqual(palms.length + grove.length);
     expect(exits).not.toContain(false);
     expect(arrivals.length).toBe(2 * grove.length);
-    expect(Math.max(...arrivals)).toBeLessThan(0.001);
+    expect(Math.max(...arrivals)).toBeLessThan(0.06);
+});
+
+test("a palm is see-through for less than a second, while it is far away", () => {
+    const step = 0.1;
+    const seeThrough = new Map<string, number>();
+    for (const travelled of twoLaps(step))
+        for (const { palm, depth, presence } of palmsAt(travelled)) {
+            if (presence === 1) continue;
+            expect(depth).toBeGreaterThan(HORIZON + 20);
+            const key = `${palm} ${Math.round(depth + travelled)}`;
+            seeThrough.set(key, (seeThrough.get(key) ?? 0) + step);
+        }
+    expect(seeThrough.size).toBeGreaterThanOrEqual(grove.length);
+    expect(Math.max(...seeThrough.values()) * SECONDS_PER_ROW).toBeLessThan(1);
 });
 
 test("the light of the crests is there from the first frame and travels with the ground", () => {
@@ -238,15 +252,22 @@ test("the light of the crests is there from the first frame and travels with the
 });
 
 test("palms and hill lines only clear as they come closer", () => {
-    for (const travelled of phases(CYCLE / 9))
-        for (const list of [
-            palmsAt(travelled).map(({ depth, haze }) => ({ depth, clarity: haze })),
-            hillsAt(travelled).map(({ depth, railOpacity }) => ({ depth, clarity: railOpacity })),
-        ]) {
-            const clarity = list.sort((a, b) => b.depth - a.depth).map(({ clarity }) => clarity);
-            expect(clarity.every((value, i) => !i || value >= clarity[i - 1])).toBe(true);
-            expect(clarity.at(-1)).toBe(1);
+    for (const travelled of phases(CYCLE / 9)) {
+        const clarity = hillsAt(travelled)
+            .sort((a, b) => b.depth - a.depth)
+            .map(({ railOpacity }) => railOpacity);
+        expect(clarity.every((value, i) => !i || value >= clarity[i - 1])).toBe(true);
+        expect(clarity.at(-1)).toBe(1);
+        for (const { palm, depth, presence, clarity } of palmsAt(travelled)) {
+            if (depth < HORIZON) expect([presence, clarity]).toEqual([1, 1]);
+            const later = palmsAt(travelled + 1).find(
+                other => other.palm === palm && Math.abs(depth - 1 - other.depth) < 0.001,
+            );
+            if (!later) continue;
+            expect(later.presence).toBeGreaterThanOrEqual(presence);
+            expect(later.clarity).toBeGreaterThanOrEqual(clarity);
         }
+    }
 });
 
 test("the mesh of the hills reaches their outline from the moment they appear", () => {
@@ -299,7 +320,7 @@ test("the hills never fold nor break into sharp corners", () => {
 test("each palm stands on its hill", () => {
     const gaps = twoLaps(1.7).flatMap(travelled =>
         palmsAt(travelled)
-            .filter(({ root }) => inView(root))
+            .filter(({ root, depth }) => inView(root) && depth < CYCLE)
             .map(({ root, depth }) => {
                 const base = depth + PALM_LEAN;
                 const [ground] = hillsAt(travelled)
@@ -316,8 +337,8 @@ test("both sides always show a palm, on wide and on narrow screens", () => {
     for (const halfWidth of [324, 165]) {
         const bare = twoLaps(1).filter(travelled => {
             const sides = palmsAt(travelled)
-                .map(({ haze, crown }) => ({ haze, across: crown[0] - VANISHING_POINT[0] }))
-                .filter(({ haze, across }) => haze > 0.35 && Math.abs(across) < halfWidth);
+                .map(({ clarity, crown }) => ({ clarity, across: crown[0] - VANISHING_POINT[0] }))
+                .filter(({ clarity, across }) => clarity > 0.35 && Math.abs(across) < halfWidth);
             return new Set(sides.map(({ across }) => across < 0)).size < 2;
         });
         expect(bare).toEqual([]);
@@ -386,7 +407,7 @@ test.describe("frame by frame", () => {
     test("the hills hide what is behind them from the moment they appear", async ({ page }) => {
         await page.addInitScript(() => {
             const { prototype } = CanvasRenderingContext2D;
-            const { fill, transform } = prototype;
+            const { fill, restore, transform } = prototype;
             const counted = window as unknown as { hills: number; seeThrough: number };
             [counted.hills, counted.seeThrough] = [0, 0];
             let palm = false;
@@ -396,8 +417,11 @@ test.describe("frame by frame", () => {
             };
             prototype.fill = function (...shape) {
                 if (!palm) counted[this.globalAlpha === 1 ? "hills" : "seeThrough"]++;
-                palm = false;
                 fill.apply(this, shape as [Path2D]);
+            };
+            prototype.restore = function () {
+                palm = false;
+                restore.apply(this);
             };
         });
         await page.goto("/");

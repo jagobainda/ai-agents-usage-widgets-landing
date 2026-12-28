@@ -5,7 +5,8 @@ import { CYCLE, heightAt, HORIZON, project, ROW, unproject, VANISHING_POINT, typ
 
 const NEAREST = 9;
 const FARTHEST = NEAREST + CYCLE - 2;
-const PALM_HAZE = 80;
+const PALM_BIRTH = 110;
+const FIRST_LAP_BIRTH = 80;
 const TONE_STEPS = 12;
 const PALM_LEAN = 1.5;
 const EDGE = 8;
@@ -96,23 +97,36 @@ function plant(reliefs: Relief[]) {
         return mix(near, far, (CYCLE - before) / (behind + CYCLE - before));
     };
     const planted = [
-        ...palms.map(({ root, depth }, palm) => ({ palm, depth, foot: unproject(root, depth), reach: depth })),
+        ...palms.map(({ root, depth }, palm) => ({
+            palm,
+            depth,
+            foot: unproject(root, depth),
+            reach: depth,
+            birth: FIRST_LAP_BIRTH,
+        })),
         ...grove.map(({ palm, x, depth, size = 1 }) => ({
             palm,
-            depth: depth < PALM_HAZE ? depth + CYCLE : depth,
+            depth: depth < FIRST_LAP_BIRTH ? depth + CYCLE : depth,
             foot: [x, surfaceAt(x, depth)] as Point,
             reach: palms[palm].depth * size,
+            birth: depth < FIRST_LAP_BIRTH ? PALM_BIRTH : FIRST_LAP_BIRTH,
         })),
     ];
     return (travelled: number) =>
-        planted.flatMap(({ palm, depth, foot, reach }, i) => {
-            const now = i < palms.length ? depth - travelled : wrap(depth - travelled);
-            const haze = ease((PALM_HAZE - now) / 22);
-            if (now < NEAREST || !haze || travelled < depth - NEAREST - CYCLE) return [];
-            const [x, y] = project(foot, now);
-            const scale = reach / now;
-            const { root } = palms[palm];
-            return [{ palm, depth: now - PALM_LEAN, scale, x: x - root[0] * scale, y: y - root[1] * scale, haze }];
+        planted.flatMap(({ palm, depth, foot, reach, birth }, i) => {
+            const traced = i < palms.length;
+            const nearest = wrap(depth - travelled);
+            const depths = traced ? [depth - travelled] : [nearest, nearest + CYCLE];
+            return depths.flatMap(now => {
+                const presence = clamp(birth - now);
+                if (now < NEAREST || !presence || now + travelled < depth - 1) return [];
+                const [x, y] = project(foot, now);
+                const scale = reach / now;
+                const { root } = palms[palm];
+                const clarity = ease((birth - now) / 14);
+                const place = { x: x - root[0] * scale, y: y - root[1] * scale };
+                return [{ palm, depth: now - PALM_LEAN, scale, ...place, traced, presence, clarity }];
+            });
         });
 }
 

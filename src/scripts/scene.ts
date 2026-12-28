@@ -1,7 +1,7 @@
 import type { Stop } from "../lib/terrain";
 import { createLandscape, road, roadInk, roadRows, tones, type StandingPalm, type Strip } from "../lib/landscape";
 import { CYCLE } from "../lib/perspective";
-import { crestGlow, CROWN_REACH, mountains, palms, palmStyles, terrainGlow, type Ink } from "../lib/scenery";
+import { crestGlow, CROWN_REACH, mountains, PALM_FOG, palms, palmStyles, terrainGlow, type Ink } from "../lib/scenery";
 
 const SECONDS_PER_ROW = 0.9;
 const MAX_RESOLUTION = 2;
@@ -102,25 +102,30 @@ function drawStrip({ side, line, nearer, outline, tone, rowOpacity, railOpacity,
     context.lineCap = "round";
 }
 
-function drawPalm({ palm, scale, x, y, haze }: StandingPalm) {
+function drawPalm({ palm, scale, x, y, traced, presence, clarity }: StandingPalm) {
     const { outline, body, crown, lines } = palmShapes[palm];
     const [centreX, centreY, radius] = palms[palm].crown;
     const reach = radius * CROWN_REACH;
     const thickness = scale ** -0.35;
     context.save();
     context.transform(scale, 0, 0, scale, x, y);
-    context.globalAlpha = haze;
+    if (!traced) {
+        context.globalAlpha = presence;
+        context.fillStyle = PALM_FOG;
+        context.fill(outline);
+    }
+    context.globalAlpha = clarity;
     context.fillStyle = body;
     context.fill(outline);
     lines.forEach(({ ink, width, opacity, shift: [right, below] }, i) => {
         if (i === lines.length - 3) {
-            context.globalAlpha = haze;
+            context.globalAlpha = clarity;
             context.fillStyle = crown;
             context.fillRect(centreX - reach, centreY - reach, 2 * reach, 2 * reach);
         }
         context.save();
         context.translate(right * thickness, below * thickness);
-        stroke(outline, ink, width * thickness, opacity * haze);
+        stroke(outline, ink, width * thickness, opacity * clarity);
         context.restore();
     });
     context.restore();

@@ -279,6 +279,8 @@ interface PalmStyle {
     lines: ReturnType<typeof neon>[];
 }
 
+export const PALM_FOG = "#35088e";
+
 const crown = (core: string, opacity = 1): Stop[] => [
     [0, core, opacity],
     [0.45, core, 0.95 * opacity],
