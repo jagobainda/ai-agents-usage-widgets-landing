@@ -5,6 +5,7 @@ const WHEEL_STEP = 60;
 
 const clock = document.querySelector<HTMLElement>("[data-clock]")!;
 const flyout = document.querySelector<HTMLElement>("#calendar")!;
+const panel = flyout.querySelector<HTMLElement>("[data-calendar]")!;
 const month = flyout.querySelector<HTMLElement>("#month")!;
 const title = flyout.querySelector("[data-month]")!;
 const days = flyout.querySelector<HTMLElement>("[data-days]")!;
@@ -91,6 +92,7 @@ for (const button of flyout.querySelectorAll<HTMLElement>("[data-step]")) {
 month.addEventListener(
     "wheel",
     event => {
+        if (panel.scrollHeight > panel.clientHeight) return;
         event.preventDefault();
         wheel += event.deltaY;
         if (Math.abs(wheel) < WHEEL_STEP) return;

@@ -223,6 +223,8 @@ test("the calendar marks today and moves by months with the arrows and the wheel
     const today = page.locator("[data-calendar] td[aria-current=date]");
     await expect(today).toHaveText("28");
     await expect(page.locator("[data-calendar] td")).toHaveCount(42);
+    const overflow = ({ scrollHeight, clientHeight }: Element) => scrollHeight - clientHeight;
+    expect(await page.locator("[data-calendar]").evaluate(overflow)).toBe(0);
     await page.getByRole("button", { name: shell.notifications.next }).click();
     await expect(month(page)).toHaveText("January 2027");
     await expect(page.locator("[data-calendar] td:not(.outside)")).toHaveCount(31);
@@ -245,6 +247,17 @@ test("the calendar marks today and moves by months with the arrows and the wheel
     await page.mouse.wheel(0, 100);
     await page.keyboard.press("Escape");
     await clock(page).click();
+    await expect(month(page)).toHaveText("December 2026");
+});
+
+test("the wheel scrolls the calendar when it does not fit", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto("/");
+    await clock(page).click();
+    await page.locator("[data-calendar] table").hover();
+    await page.mouse.wheel(0, 100);
+    await expect.poll(() => page.locator("[data-calendar]").evaluate(({ scrollTop }) => scrollTop)).toBeGreaterThan(20);
     await expect(month(page)).toHaveText("December 2026");
 });
 

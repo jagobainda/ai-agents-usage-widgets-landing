@@ -12,7 +12,7 @@ const { copy } = Astro.props;
 
 <Flyout id="calendar" label={copy.label} align="end" class="pointer-events-none! w-84">
     <div class="flex max-h-[inherit] flex-col gap-3 *:pointer-events-auto">
-        <section class="pane flex min-h-24 flex-[0_1_14.5rem] flex-col px-4 py-3">
+        <section class="pane flex min-h-20 flex-[0_99_14.5rem] flex-col px-4 py-3">
             <h2 class="leading-5 font-semibold">{copy.title}</h2>
             <p class="m-auto text-muted">{copy.empty}</p>
         </section>
